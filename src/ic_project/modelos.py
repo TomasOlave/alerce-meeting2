@@ -7,7 +7,7 @@ from dataclasses import dataclass
 import numpy as np
 import torch
 from torch import nn
-from torch.utils.data import DataLoader, TensorDataset
+from torch.utils.data import DataLoader, TensorDataset, WeightedRandomSampler
 
 
 def dispositivo() -> torch.device:
@@ -113,10 +113,25 @@ def _tensor_y(y: np.ndarray) -> torch.Tensor:
     return torch.tensor(np.asarray(y, dtype=np.int64))
 
 
-def _loader(x: np.ndarray, y: np.ndarray | None, batch: int, shuffle: bool) -> DataLoader:
+def _loader(
+    x: np.ndarray,
+    y: np.ndarray | None,
+    batch: int,
+    shuffle: bool,
+    clases_balanceo: np.ndarray | None = None,
+) -> DataLoader:
+    """Con `clases_balanceo` (la clase de cada fila), los lotes se arman muestreando con
+    reemplazo con peso 1 / tamaño de la clase, como el weighted_sampler de AnomalyALeRCE: cada
+    clase aparece en promedio lo mismo. Una época sigue teniendo len(x) muestras."""
     xt = _tensor_x(x)
     ds = TensorDataset(xt) if y is None else TensorDataset(xt, _tensor_y(y))
-    return DataLoader(ds, batch_size=batch, shuffle=shuffle)
+    if clases_balanceo is None:
+        return DataLoader(ds, batch_size=batch, shuffle=shuffle)
+    from ic_project.preprocesamiento_alerce import pesos_balanceados
+
+    pesos = torch.as_tensor(pesos_balanceados(clases_balanceo), dtype=torch.double)
+    muestreador = WeightedRandomSampler(pesos, num_samples=len(pesos), replacement=True)
+    return DataLoader(ds, batch_size=batch, sampler=muestreador)
 
 
 @dataclass
@@ -134,8 +149,12 @@ def entrenar_autoencoder(
     batch: int = 128,
     paciencia: int = 8,
     semilla: int = 42,
+    clases_balanceo: np.ndarray | None = None,
 ) -> tuple[Autoencoder, Historial]:
-    """Minimiza MSE de reconstrucción. Early stopping con validación."""
+    """Minimiza MSE de reconstrucción. Early stopping con validación.
+
+    `clases_balanceo`: clase de cada fila de x_train para armar lotes balanceados (ver _loader).
+    No cambia la pérdida: el autoencoder sigue sin ver las etiquetas."""
     torch.manual_seed(semilla)
     device = dispositivo()
     modelo = Autoencoder(x_train.shape[1], z_dim=z_dim).to(device)
@@ -145,7 +164,7 @@ def entrenar_autoencoder(
     espera = 0
     mejor_estado = {k: v.detach().cpu().clone() for k, v in modelo.state_dict().items()}
 
-    train_loader = _loader(x_train, None, batch, True)
+    train_loader = _loader(x_train, None, batch, True, clases_balanceo)
     x_val_t = _tensor_x(x_val).to(device)
 
     for _ in range(n_epocas):
