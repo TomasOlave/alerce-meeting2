@@ -170,6 +170,14 @@ autoencoder × 3 del GMM; ARI y NMI del GMM, F1 de un random forest y ARI de MCD
 | 5 | Quitar features con mucho NaN y poca importancia hasta 140/130/120 | **140 se adopta**: con 5 semillas, ARI 0.262 → 0.284 y NMI 0.307 → 0.339 |
 | 6 | Recorte: sin recorte, percentiles 1/2.5/5, Tukey 1.5 y 3 IQR | el actual (percentiles 1 y 99) es el mejor |
 | 7 | Escala: z-score, robusta, min-max, cuantiles a normal, Yeo-Johnson | el actual (z-score) es el mejor |
+| 8 | Preprocesamiento de AnomalyALeRCE, parte por parte (`scripts/comparar_preprocesamiento_alerce.py`, notebook 8.4): filtro de calidad, features prohibidas, normalización con rangos fijos + log + tanh y NaN = −1.1, lotes balanceados, y todo junto | **ninguna parte mejora el GMM**, y en DAGMM ninguna mejora a la vez ARI y NMI; todo junto: ARI del GMM 0.297 → 0.127 |
+
+El preprocesamiento del repositorio quedó implementado en `src/ic_project/preprocesamiento_alerce.py`
+(adaptado a nuestros nombres de features, con dos errores de su tabla de rangos corregidos) y los lotes
+balanceados como opción `clases_balanceo` de `entrenar_autoencoder` y `entrenar_dagmm`; nada de eso
+está activado en el pipeline. La comparación del paso 8 se corrió reducida (8 de las 10 variantes, 1
+semilla del autoencoder × 3 del GMM, DAGMM con 1 semilla y 100 épocas), por tiempo. Faltan
+`alerce_repo_mediana` y `repo_adaptado`, así que el efecto de NaN = −1.1 no está separado del de la escala.
 
 Las 18 excluidas (`FEATURES_EXCLUIDAS`) son las versiones de la banda r de features poco importantes, los
 `MHPS_PN_flag`, `delta_period_r` y `SPM_chi_r`. El protocolo de MCDSVDD (`protocolo.py`) sigue usando las
@@ -184,6 +192,29 @@ Resultados principales en test:
 | MCDSVDD | 0.775 | 0.724 |
 
 Con las 158 features eran GMM 0.284 / 0.316 y MCDSVDD 0.770 / 0.714.
+
+### Detección de anomalías con todos los modelos y ranking (notebook 16.4 y 19)
+
+Siete detectores con el mismo esquema (anomalía si el puntaje supera el percentil 99 de validación;
+MCDSVDD con umbral por centro): MCDSVDD, GMM y DAGMM (nuestros) y GMM por clase sobre el latente del
+autoencoder y de MCDSVDD, VaDE y VaDE con clases (de Tomás). En test (semilla 42):
+
+| Detector | AUROC protocolo | Anomalías | Clases de sus anomalías |
+|---|---|---|---|
+| MCDSVDD | 0.808 | 17 | EB 7, LPV 6, CEP 2, DSCT 2 |
+| GMM por clase (MCDSVDD) | 0.797 | 14 | LPV 9, EB 2, otras 3 |
+| VaDE / VaDE con clases | 0.660 / 0.660 | 19 / 16 | LPV 13 / 11, el resto EB, CEP y RRL |
+| GMM por clase (AE) | 0.607 | 8 | LPV 7, EB 1 |
+| GMM / DAGMM | 0.594 / 0.591 | 5 / 12 | LPV 5 / 9, el resto de DAGMM EB y CEP |
+
+El AUROC de MCDSVDD, GMM y DAGMM es de nuestra corrida del protocolo (PyTorch) y el de los otros cuatro,
+de la corrida de Tomás (NumPy).
+
+Hay dos familias que casi no coinciden: los detectores sobre el latente de MCDSVDD (MCDSVDD y GMM por
+clase sobre ese latente; Jaccard 0.29, Spearman 0.82) y los que dependen del autoencoder (GMM, DAGMM,
+GMM por clase AE y VaDE; Spearman 0.77-0.99 entre ellos y 0.08-0.21 con MCDSVDD). El ranking final
+ordena por voto ponderado (suma de AUROC − 0.5 de los detectores que marcan la estrella) y desempata con
+el promedio ponderado de los percentiles de cada detector.
 
 ## Instalación
 

@@ -287,6 +287,57 @@ Reglas que se siguieron en todas las decisiones:
   paper. Entre el 5% de estrellas más anómalas de cada detector, las que no pasan el filtro son:
   GMM 16%, MCDSVDD 41%, autoencoder 11%. MCDSVDD marca sobre todo estrellas mal observadas.
 
+4.5 COMPARACIÓN GMM vs MCDSVDD (notebook, sección 16.4)
+
+  El GMM de la sección 3 con el mismo esquema que MCDSVDD: puntaje -log p(z) en el latente del
+  autoencoder, umbral = percentil 99 del puntaje en validación (uno solo, porque la densidad ya
+  considera la dispersión de cada componente), mismas categorías (la "clase" de un componente es
+  la más común de sus estrellas de train). Resultados en test (semilla 42):
+
+    Detector   Anomalías   Candidatos   Otra clase   Error de datos   Clases
+    --------   ---------   ----------   ----------   --------------   -------------------------
+    MCDSVDD    17 (1.3%)   7            3            7                EB 7, LPV 6, CEP 2, DSCT 2
+    GMM         5 (0.4%)   2            0            3                LPV 5
+
+  - Ninguna estrella es anómala para los dos (Jaccard 0). La correlación de Spearman entre los
+    dos puntajes, en todo el test, es 0.21: miden cosas distintas.
+  - El GMM solo marca LPV (mediana de 589 detecciones; 20% sin una banda). MCDSVDD marca estrellas
+    de cuatro clases (mediana de 249 detecciones; 41% sin una banda). Son solo 5 y 17 estrellas.
+  - Concuerda con el protocolo del paper (sección 17): el GMM detecta bien una LPV escondida
+    (AUROC 0.965) y mal el resto (bajo 0.61), mientras MCDSVDD queda entre 0.74 y 0.86 en todas.
+
+4.6 TODOS LOS MODELOS Y RANKING FINAL (notebook, sección 19)
+
+  Siete detectores con el mismo esquema que 16.4 (percentil 99 de validación; MCDSVDD por centro):
+  MCDSVDD, GMM y DAGMM (energía) nuestros, y los de Tomás entrenados en 18.3: GMM por clase sobre
+  el latente del autoencoder y sobre el de MCDSVDD (-max_c log p(z|c)) y VaDE / VaDE con clases
+  (-ELBO). Peso de cada uno = AUROC promedio del protocolo - 0.5 (secciones 17 y 18.1).
+
+    Detector                  AUROC   Peso    Anomalías   Cand.   Otra clase   Error datos
+    -----------------------   -----   -----   ---------   -----   ----------   -----------
+    MCDSVDD                   0.808   0.308   17          7       3            7
+    GMM                       0.594   0.094    5          2       0            3
+    DAGMM                     0.591   0.091   12          4       3            5
+    GMM por clase (AE)        0.607   0.107    8          4       0            4
+    GMM por clase (MCDSVDD)   0.797   0.297   14          3       4            7
+    VaDE                      0.660   0.160   19          10      2            7
+    VaDE con clases           0.660   0.160   16          9       0            7
+
+  - Dos familias: latente de MCDSVDD (MCDSVDD y GMM por clase MCDSVDD: Jaccard 0.29, Spearman
+    0.82) y latente del autoencoder (GMM, DAGMM, GMM por clase AE, VaDE: Spearman 0.77-0.99 entre
+    ellos, 0.08-0.21 con MCDSVDD). Los del autoencoder marcan sobre todo LPV (GMM 5 de 5, GMM por
+    clase AE 7 de 8, DAGMM 9 de 12, VaDE 13 de 19, VaDE con clases 11 de 16).
+  - Los AUROC de los pesos vienen de dos corridas del protocolo: MCDSVDD, GMM y DAGMM de la nuestra
+    (PyTorch) y los otros cuatro de la de Tomás (NumPy).
+  - De 1263 estrellas de test, 51 las marca al menos un detector (25 uno, 18 dos, 4 tres, 2 cuatro,
+    2 cinco).
+  - Ranking: orden por voto ponderado (suma de los pesos de los detectores que la marcan) y
+    desempate por el promedio ponderado de los percentiles. Primero se probó ordenar solo por el
+    promedio de percentiles: dejaba arriba estrellas que ningún detector marca, así que se cambió.
+  - Top 20: 10 candidatos, 9 posibles errores de datos, 1 otra clase. Primeros puestos:
+    ZTF18abvhypn (LPV, 3 detectores, periodo en alias de 1 día), ZTF18aabffjw (EB, 3),
+    ZTF18aborpmv y ZTF17aaaeclg (LPV, 5 detectores de la familia del autoencoder).
+
 =====================================================================================================
 5. PREPROCESAMIENTO
 =====================================================================================================
@@ -361,6 +412,46 @@ Reglas que se siguieron en todas las decisiones:
   De más de 20 variantes, solo la selección de 140 features mejoró el GMM. El resto empató o
   empeoró. Varios cambios separan más las clases en el latente (silhouette de las clases hasta
   0.04-0.05), pero el GMM no aprovecha esa separación. El límite no está en el preprocesamiento.
+
+5.4 PREPROCESAMIENTO DE AnomalyALeRCE (repositorio del paper)
+
+  Implementado en src/ic_project/preprocesamiento_alerce.py (tests en
+  tests/test_preprocesamiento_alerce.py), adaptado a nuestros datos:
+  - filtro de calidad: >= 6 detecciones en g y r, y magnitudes corregidas sin detecciones dudosas;
+  - features prohibidas (banned_features): 19 de nuestras 140 (magnitudes, conteos de
+    detecciones, MHPS_non_zero, iqr, delta_mjd_fid, Mean_g);
+  - normalización: rango fijo por tipo de feature, log en algunas, tanh((x-mín)/(máx-mín) - 0.5)
+    y NaN = -1.1. También la variante con rangos de nuestro train (P1-P99);
+  - lotes balanceados por clase: opción clases_balanceo de entrenar_autoencoder y entrenar_dagmm.
+  Adaptaciones: sufijos _1/_2 -> _g/_r; clave de rango más específica (el repositorio le da a
+  PercentAmplitude el rango de Amplitude); log aplicado como dicen sus comentarios (su código lo
+  aplica con la condición al revés); PPE = su Period_fit; Period_band usa el rango de
+  Multiband_period. Errores de su tabla corregidos: ExcessVar (-5e5 en vez de -5e-5, dejaba la
+  feature constante) y SPM_beta / SPM_gamma intercambiados. Las 33 estrellas "malas" que el
+  repositorio descarta no están en nuestros datos.
+
+  Comparación en validación (scripts/comparar_preprocesamiento_alerce.py, notebook 8.4). Por
+  tiempo, reducida: 1 semilla del autoencoder x 3 del GMM; DAGMM 1 semilla y 100 épocas.
+
+    Variante (cambia una sola cosa)        GMM ARI   dif      DAGMM ARI   dif
+    -------------------------------------  -------   ------   ---------   ------
+    base (actual)                          0.297     -        0.116       -
+    filtro >= 6 detecciones                0.206     -0.090   0.095       -0.022
+    filtro completo (+ flags)              0.295     -0.002   0.098       -0.019
+    sin las 19 prohibidas                  0.200     -0.097   0.038       -0.078
+    normalización del repo (NaN -1.1)      0.186     -0.111   0.041       -0.075
+    normalización, rangos de train         0.164     -0.133   0.014       -0.102
+    lotes balanceados                      0.274     -0.022   0.054       -0.062
+    todo el preprocesamiento del repo      0.127     -0.170   0.117       +0.001 (NMI -0.124)
+
+  Ninguna parte mejora el GMM (el filtro completo queda igual: -0.002). En DAGMM ninguna mejora a
+  la vez ARI y NMI en toda la validación. En la validación filtrada, el filtro completo sube el ARI
+  de DAGMM en 0.020 pero baja su NMI en 0.016, con una sola semilla: no alcanza para concluir.
+  Nada se activó en el pipeline; el módulo queda disponible para el protocolo o para probar más.
+  Limitaciones: con una semilla del autoencoder no se mide cuánto varía el resultado entre
+  autoencoders. No se corrieron alerce_repo_mediana ni repo_adaptado, así que el efecto de
+  NaN = -1.1 no está separado del efecto de la escala.
+  Pendiente: correr las 10 variantes con 3 semillas del autoencoder y 3 de DAGMM.
 
 =====================================================================================================
 6. NOTEBOOK Y ORGANIZACIÓN

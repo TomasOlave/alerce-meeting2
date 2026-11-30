@@ -197,12 +197,15 @@ def entrenar_dagmm(
     reg_covar: float = 1e-6,
     paciencia: int = 10,
     semilla: int = 42,
+    clases_balanceo: np.ndarray | None = None,
 ) -> tuple[DAGMM, HistorialDAGMM]:
     """Entrena DAGMM de punta a punta. Early stopping con la pérdida de validación.
 
     `autoencoder`: si se pasa, la red de compresión parte de sus pesos (como MCDSVDD) en vez de
     partir al azar. lambda_energia y lambda_cov son los del paper (0.1 y 0.005).
     En validación la energía se mide con la mezcla ajustada en train, igual que en inferencia.
+    `clases_balanceo`: clase de cada fila de x_train para armar lotes balanceados (como
+    AnomalyALeRCE); la pérdida no usa las etiquetas.
     """
     torch.manual_seed(semilla)
     device = dispositivo()
@@ -210,7 +213,7 @@ def entrenar_dagmm(
     if autoencoder is not None:
         modelo.compresion.load_state_dict(autoencoder.state_dict())
     opt = torch.optim.Adam(modelo.parameters(), lr=lr)
-    loader = _loader(x_train, None, batch, True)
+    loader = _loader(x_train, None, batch, True, clases_balanceo)
     x_train_t = _tensor_x(x_train).to(device)
     x_val_t = _tensor_x(x_val).to(device)
 
