@@ -211,6 +211,20 @@ def sin_prohibidas(columnas: Sequence[str]) -> list[str]:
     return [c for c in columnas if c not in FEATURES_PROHIBIDAS]
 
 
+def columnas_repositorio(columnas: Sequence[str]) -> list[str]:
+    """Features que usa el repositorio: todas menos las prohibidas (y oid).
+
+    A diferencia del preprocesamiento "actual", no se descartan las no-detecciones ni los colores
+    WISE: tienen rango en la tabla del repositorio y sus faltantes quedan en -1.1."""
+    return [c for c in sin_prohibidas(columnas) if c != "oid"]
+
+
+def pasa_detecciones(x_crudo: pd.DataFrame) -> np.ndarray:
+    """Al menos 6 detecciones en g y en r (preprocessing/main.py del repositorio). Es lo mismo que
+    protocolo.filtro_detecciones, sin importar torch."""
+    return ((x_crudo["n_det_g"].fillna(0) >= 6) & (x_crudo["n_det_r"].fillna(0) >= 6)).to_numpy()
+
+
 def filtro_calidad(
     x_crudo: pd.DataFrame, oids: pd.Series, lcs: pd.DataFrame | None = None
 ) -> np.ndarray:

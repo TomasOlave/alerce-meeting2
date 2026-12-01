@@ -172,10 +172,26 @@ autoencoder × 3 del GMM; ARI y NMI del GMM, F1 de un random forest y ARI de MCD
 | 7 | Escala: z-score, robusta, min-max, cuantiles a normal, Yeo-Johnson | el actual (z-score) es el mejor |
 | 8 | Preprocesamiento de AnomalyALeRCE, parte por parte (`scripts/comparar_preprocesamiento_alerce.py`, notebook 8.4): filtro de calidad, features prohibidas, normalización con rangos fijos + log + tanh y NaN = −1.1, lotes balanceados, y todo junto | **ninguna parte mejora el GMM**, y en DAGMM ninguna mejora a la vez ARI y NMI; todo junto: ARI del GMM 0.297 → 0.127 |
 
-El preprocesamiento del repositorio quedó implementado en `src/ic_project/preprocesamiento_alerce.py`
-(adaptado a nuestros nombres de features, con dos errores de su tabla de rangos corregidos) y los lotes
-balanceados como opción `clases_balanceo` de `entrenar_autoencoder` y `entrenar_dagmm`; nada de eso
-está activado en el pipeline. La comparación del paso 8 se corrió reducida (8 de las 10 variantes, 1
+**Preprocesamiento activo: el del repositorio** (`PREPROCESAMIENTO = "alerce"` en `config.py`, ver
+`src/ic_project/preprocesamiento_alerce.py`). `preparar_conjuntos` y el protocolo del paper filtran las
+estrellas con ≥ 6 detecciones en g y r (7180 de 8419), usan **todas las features menos las prohibidas del
+repositorio (154)**, como hace el repositorio (no descarta las no-detecciones ni los colores WISE), y
+normalizan con los rangos fijos de su tabla, log, tanh y NaN = −1.1. Con `PREPROCESAMIENTO = "actual"`
+se vuelve al anterior (140 features, z-score). Los lotes balanceados quedan como opción
+(`clases_balanceo`).
+
+Resultado (detalle en `resultados_preprocesamiento_alerce/RESULTADOS.md`, corrido con la versión en NumPy
+de `scripts/sin_pytorch/`): **a igualdad de estrellas, el preprocesamiento del repositorio no mejora**.
+AUROC promedio del protocolo, anterior → repositorio: MCDSVDD 0.827 → 0.807, autoencoder 0.667 → 0.672,
+GMM 0.577 → 0.581, VaDE 0.660 → 0.616; ARI en test: GMM 0.314 → 0.107, MCDSVDD 0.850 → 0.829. Lo que
+sube los números es el filtro (MCDSVDD 0.803 → 0.827 con el preprocesamiento anterior), porque deja las
+estrellas más fáciles. Sus rangos están pensados para todas las clases de ALeRCE: con estrellas
+periódicas, 14 de las 154 features quedan fuera de rango en más de la mitad de los objetos.
+
+**Importante:** el notebook y las tablas de esta sección y de las siguientes se generaron con el
+preprocesamiento anterior; hay que volver a ejecutarlos con PyTorch para que reflejen el nuevo.
+
+El paso 8 (antes de activarlo): La comparación del paso 8 se corrió reducida (8 de las 10 variantes, 1
 semilla del autoencoder × 3 del GMM, DAGMM con 1 semilla y 100 épocas), por tiempo. Faltan
 `alerce_repo_mediana` y `repo_adaptado`, así que el efecto de NaN = −1.1 no está separado del de la escala.
 
