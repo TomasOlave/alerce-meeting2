@@ -14,9 +14,15 @@ from ic_project.config import (
     COLUMNAS_MODELO,
     COLUMNAS_PERIODO,
     FEATURES_EXCLUIDAS,
+    PREPROCESAMIENTO,
     PROPORCION_TEST,
     PROPORCION_VAL,
     SEMILLA,
+)
+from ic_project.preprocesamiento_alerce import (
+    PreprocesadorALeRCE,
+    columnas_repositorio,
+    pasa_detecciones,
 )
 
 
@@ -199,12 +205,22 @@ def preparar_conjuntos(
     semilla: int = SEMILLA,
     solo_periodo_color: bool = True,
     excluir: Sequence[str] = FEATURES_EXCLUIDAS,
+    metodo: str | None = None,
 ) -> tuple[dict[str, np.ndarray | pd.Series], Preprocesador, list[str]]:
     """Descarta columnas problemáticas, se queda con periodo y color, y ajusta solo en train.
 
     Con `solo_periodo_color=False` entran todas las features que no se descartan, menos las de
     `excluir` (por defecto FEATURES_EXCLUIDAS de config.py; pasar `excluir=()` para usarlas todas).
+
+    `metodo` (por defecto PREPROCESAMIENTO de config.py) solo se usa con `solo_periodo_color=False`:
+    "alerce" aplica el preprocesamiento del repositorio del paper (ver `_preparar_alerce`; ahí
+    `excluir` no se usa) y "actual" el de esta función.
     """
+    metodo = PREPROCESAMIENTO if metodo is None else metodo
+    if metodo not in ("alerce", "actual"):
+        raise ValueError("metodo debe ser 'alerce' o 'actual'")
+    if metodo == "alerce" and not solo_periodo_color:
+        return _preparar_alerce(x, y, oids, semilla)
     malas = columnas_a_descartar(x.columns)
     if not solo_periodo_color:
         malas = malas + [c for c in excluir if c in x.columns and c not in malas]
@@ -237,4 +253,38 @@ def preparar_conjuntos(
         salida[f"y_{split}"] = partes[f"y_{split}"]
         salida[f"oid_{split}"] = partes[f"oid_{split}"]
         salida[f"periodo_{split}"] = periodos[split].reset_index(drop=True)
+    return salida, prep, descartadas
+
+
+def _periodo(frame: pd.DataFrame) -> pd.Series:
+    for c in ("Multiband_period_g_r", "Period_band_r"):
+        if c in frame.columns:
+            return frame[c].copy()
+    return pd.Series(np.nan, index=frame.index)
+
+
+def _preparar_alerce(
+    x: pd.DataFrame, y: pd.Series, oids: pd.Series, semilla: int
+) -> tuple[dict[str, np.ndarray | pd.Series], PreprocesadorALeRCE, list[str]]:
+    """Preprocesamiento del repositorio del paper (preprocesamiento_alerce.py):
+
+    1. Filtro de calidad: solo estrellas con >= 6 detecciones en g y en r (antes de partir).
+    2. Features: todas menos las prohibidas del repositorio.
+    3. Partición 70/15/15 estratificada, igual que el preprocesamiento actual.
+    4. Rangos fijos de la tabla del repositorio, log en las que corresponde, tanh y NaN = -1.1.
+       Los rangos no se ajustan con los datos, así que no hay fuga entre conjuntos.
+    """
+    pasa = pasa_detecciones(x)
+    x, y, oids = (v[pasa].reset_index(drop=True) for v in (x, y, oids))
+    columnas = columnas_repositorio(x.columns)
+    descartadas = sorted(set(x.columns) - set(columnas))
+    partes = particionar(x[columnas], y, oids, semilla=semilla)
+    prep = PreprocesadorALeRCE().ajustar(partes["x_train"])
+    salida: dict[str, np.ndarray | pd.Series] = {}
+    for split in ("train", "val", "test"):
+        frame = partes[f"x_{split}"]
+        salida[f"x_{split}"] = prep.transformar(frame).to_numpy(dtype=np.float32)
+        salida[f"y_{split}"] = partes[f"y_{split}"]
+        salida[f"oid_{split}"] = partes[f"oid_{split}"]
+        salida[f"periodo_{split}"] = _periodo(frame).reset_index(drop=True)
     return salida, prep, descartadas

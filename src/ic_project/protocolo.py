@@ -40,6 +40,7 @@ from ic_project.config import (
     EPOCAS_VADE,
     K_MAX_GMM_CLASE,
     N_COMPONENTES_GMM,
+    PREPROCESAMIENTO,
     SEMILLA,
     Z_DIM,
 )
@@ -60,6 +61,11 @@ from ic_project.preprocesamiento import (
     aplicar_transformaciones_elemento,
     columnas_a_descartar,
     especificar_transformaciones,
+)
+from ic_project.preprocesamiento_alerce import (
+    PreprocesadorALeRCE,
+    columnas_repositorio,
+    pasa_detecciones,
 )
 from ic_project.vade import entrenar_vade, salidas_vade
 
@@ -152,9 +158,22 @@ def preparar_fold(
     idx_train: np.ndarray,
     otros: dict[str, np.ndarray],
     excluir: tuple[str, ...] = (),
+    metodo: str | None = None,
 ) -> dict[str, np.ndarray]:
-    """Descarta columnas (las 20 de siempre y las de `excluir`), transforma y escala. Todo se
-    ajusta solo con `idx_train`. Por defecto entran las 158 features, como en el paper."""
+    """Preprocesa train y los otros conjuntos, ajustando solo con `idx_train`.
+
+    `metodo` (por defecto PREPROCESAMIENTO de config.py): "alerce" usa el preprocesamiento del
+    repositorio del paper (todas las features menos las prohibidas, rangos fijos, tanh y NaN = -1.1;
+    `excluir` no se usa); "actual" descarta las 20 de siempre y las de `excluir`, transforma y
+    escala con z-score (con `excluir=()` entran las 158 features)."""
+    metodo = PREPROCESAMIENTO if metodo is None else metodo
+    if metodo == "alerce":
+        x = x_crudo[columnas_repositorio(x_crudo.columns)]
+        prep_alerce = PreprocesadorALeRCE().ajustar(x.iloc[idx_train])
+        salida = {"train": prep_alerce.transformar(x.iloc[idx_train]).to_numpy(np.float32)}
+        for nombre, idx in otros.items():
+            salida[nombre] = prep_alerce.transformar(x.iloc[idx]).to_numpy(np.float32)
+        return salida
     quitar = columnas_a_descartar(x_crudo.columns) + list(excluir)
     x = x_crudo.drop(columns=quitar, errors="ignore")
     train = x.iloc[idx_train]
@@ -230,7 +249,13 @@ def evaluar_clase_fold(
         datos["train"], datos["val"], z_dim=z_dim, n_epocas=epocas_ae, semilla=semilla
     )
     mcd, hist_mcd = entrenar_mcdsvdd(
-        datos["train"], y_tr, datos["val"], y_va, autoencoder=ae, z_dim=z_dim, semilla=semilla,
+        datos["train"],
+        y_tr,
+        datos["val"],
+        y_va,
+        autoencoder=ae,
+        z_dim=z_dim,
+        semilla=semilla,
         **kw_mcdsvdd,
     )
     fila: dict = {"clase_anomala": clase_anomala, "fold": fold}
@@ -247,8 +272,12 @@ def evaluar_clase_fold(
         puntajes["gmm"] = -gmm.score_samples(z_ae_ts2)
     if con_dagmm:
         dagmm, hist_dagmm = entrenar_dagmm(
-            datos["train"], datos["val"], n_componentes=N_COMPONENTES_GMM, z_dim=z_dim,
-            n_epocas=epocas_dagmm, semilla=semilla,
+            datos["train"],
+            datos["val"],
+            n_componentes=N_COMPONENTES_GMM,
+            z_dim=z_dim,
+            n_epocas=epocas_dagmm,
+            semilla=semilla,
         )
         puntajes["dagmm"] = salidas_dagmm(dagmm, datos["ts2"])["energia"]
         fila["epocas_dagmm"] = len(hist_dagmm.val)
@@ -265,13 +294,24 @@ def evaluar_clase_fold(
             )
     if con_vade:
         vade, hist_vade = entrenar_vade(
-            datos["train"], datos["val"], ae, n_componentes=N_COMPONENTES_GMM, z_dim=z_dim,
-            n_epocas=epocas_vade, semilla=semilla,
+            datos["train"],
+            datos["val"],
+            ae,
+            n_componentes=N_COMPONENTES_GMM,
+            z_dim=z_dim,
+            n_epocas=epocas_vade,
+            semilla=semilla,
         )
         puntajes["vade"] = salidas_vade(vade, datos["ts2"])["menos_elbo"]
         vade_clase, hist_vade_clase = entrenar_vade(
-            datos["train"], datos["val"], ae, y_train=y_tr, y_val=y_va, z_dim=z_dim,
-            n_epocas=epocas_vade, semilla=semilla,
+            datos["train"],
+            datos["val"],
+            ae,
+            y_train=y_tr,
+            y_val=y_va,
+            z_dim=z_dim,
+            n_epocas=epocas_vade,
+            semilla=semilla,
         )
         puntajes["vade_clase"] = salidas_vade(vade_clase, datos["ts2"])["menos_elbo"]
         fila["epocas_vade"] = len(hist_vade.val)
@@ -280,13 +320,15 @@ def evaluar_clase_fold(
         fila[f"auroc_{detector}"] = float(roc_auc_score(etiqueta, puntaje))
     for detector, puntaje in puntajes.items():
         fila[f"auprc_{detector}"] = float(average_precision_score(etiqueta, puntaje))
-    fila.update({
-        "epocas_ae": len(hist_ae.val),
-        "epocas_mcdsvdd": len(hist_mcd.val),
-        "n_ts2": len(idx_ts2),
-        "n_anomalias": int(etiqueta.sum()),
-        "segundos": time.perf_counter() - t0,
-    })
+    fila.update(
+        {
+            "epocas_ae": len(hist_ae.val),
+            "epocas_mcdsvdd": len(hist_mcd.val),
+            "n_ts2": len(idx_ts2),
+            "n_anomalias": int(etiqueta.sum()),
+            "segundos": time.perf_counter() - t0,
+        }
+    )
     return fila
 
 
@@ -308,24 +350,44 @@ def correr_protocolo(
     epocas_vade: int = EPOCAS_VADE,
     **kw_mcdsvdd,
 ) -> pd.DataFrame:
-    """Una fila por (clase anómala, fold). `x_crudo` son las features sin preprocesar."""
+    """Una fila por (clase anómala, fold). `x_crudo` son las features sin preprocesar.
+
+    Con el preprocesamiento "alerce" (PREPROCESAMIENTO de config.py), antes de partir se dejan solo
+    las estrellas con >= 6 detecciones en g y en r, como en el repositorio del paper."""
     y = np.asarray(y)
     x_crudo = x_crudo.reset_index(drop=True)
+    if PREPROCESAMIENTO == "alerce":
+        pasa = pasa_detecciones(x_crudo)
+        x_crudo, y = x_crudo[pasa].reset_index(drop=True), y[pasa]
     particion = particionar_protocolo(y, n_folds=n_folds, semilla=semilla)
     clases = sorted(set(y)) if clases is None else clases
     filas = []
     for clase in clases:
         for fold in range(n_folds):
             fila = evaluar_clase_fold(
-                x_crudo, y, particion, clase, fold, z_dim, epocas_ae, semilla, excluir,
-                con_gmm, con_dagmm, epocas_dagmm, con_gmm_clase, con_vade, epocas_vade,
+                x_crudo,
+                y,
+                particion,
+                clase,
+                fold,
+                z_dim,
+                epocas_ae,
+                semilla,
+                excluir,
+                con_gmm,
+                con_dagmm,
+                epocas_dagmm,
+                con_gmm_clase,
+                con_vade,
+                epocas_vade,
                 **kw_mcdsvdd,
             )
             filas.append(fila)
             if verbose:
                 aurocs = " | ".join(
                     f"{k.removeprefix('auroc_').upper()} {v:.3f}"
-                    for k, v in fila.items() if k.startswith("auroc_")
+                    for k, v in fila.items()
+                    if k.startswith("auroc_")
                 )
                 segundos = fila["segundos"]
                 print(f"{clase:5s} fold {fold}: AUROC {aurocs} | {segundos:.0f}s", flush=True)

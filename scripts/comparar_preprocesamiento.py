@@ -450,7 +450,8 @@ def main() -> None:
     usadas = x.columns.drop(columnas_a_descartar(x.columns))
 
     # diagnósticos de validación, calculados sobre las features crudas
-    base, _, _ = preparar_conjuntos(x, y, oids, semilla=SEMILLA, solo_periodo_color=False)
+    base, _, _ = preparar_conjuntos(x, y, oids, semilla=SEMILLA, solo_periodo_color=False,
+                                    metodo="actual")
     crudo_val = x.set_index(oids).loc[base["oid_val"]]
     cols_g, cols_r = columnas_banda(usadas)
     sin_banda_val = (
@@ -467,12 +468,12 @@ def main() -> None:
             **{
                 f"sin {b}": (lambda b=b: preparar_conjuntos(
                     x.drop(columns=columnas_de([b], usadas)), y, oids, semilla=SEMILLA,
-                    solo_periodo_color=False)[0])
+                    solo_periodo_color=False, metodo="actual")[0])
                 for b in BLOQUES
             },
             "sin todos los bloques": lambda: preparar_conjuntos(
                 x.drop(columns=columnas_de(list(BLOQUES), usadas)), y, oids, semilla=SEMILLA,
-                solo_periodo_color=False)[0],
+                solo_periodo_color=False, metodo="actual")[0],
         }
         archivo = "paso1_features_observacion"
     elif args.paso == 2:
@@ -497,7 +498,7 @@ def main() -> None:
         x_usadas = x.drop(columns=columnas_a_descartar(x.columns))
         pct_nan = particionar(x_usadas, y, oids, semilla=SEMILLA)["x_train"].isna().mean() * 100
         base_158, _, _ = preparar_conjuntos(
-            x, y, oids, semilla=SEMILLA, solo_periodo_color=False, excluir=()
+            x, y, oids, semilla=SEMILLA, solo_periodo_color=False, excluir=(), metodo="actual"
         )
         rf = RandomForestClassifier(**RF).fit(base_158["x_train"], base_158["y_train"])
         importancia = pd.Series(rf.feature_importances_, index=pct_nan.index)
@@ -509,6 +510,7 @@ def main() -> None:
             variantes[f"{n} features"] = (
                 lambda cols=cols: preparar_conjuntos(
                     x.drop(columns=cols), y, oids, semilla=SEMILLA, solo_periodo_color=False,
+                    metodo="actual",
                     excluir=(),
                 )[0]
             )

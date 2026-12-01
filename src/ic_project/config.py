@@ -38,6 +38,12 @@ K_MAX_GMM_CLASE = 4
 # VaDE (vade.py): tope de épocas; el early stopping con validación decide cuándo parar.
 EPOCAS_VADE = 300
 
+# Preprocesamiento de los modelos: "alerce" es el del repositorio del paper (AnomalyALeRCE,
+# preprocesamiento_alerce.py): filtro de >= 6 detecciones en g y en r, todas las features menos las
+# prohibidas del repositorio (154), rangos fijos de su tabla + log + tanh y NaN = -1.1.
+# "actual" es el de antes (140 features, log/arcsinh, recorte 1-99, mediana y z-score).
+PREPROCESAMIENTO = "alerce"
+
 # Detección de anomalías con MCDSVDD (anomalias.py): un objeto es anómalo si su distancia al
 # centro más cercano supera este percentil de las distancias de VALIDACIÓN de ese mismo centro.
 PERCENTIL_ANOMALIA = 99
