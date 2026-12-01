@@ -35,7 +35,7 @@ def test_se_puede_entrenar_con_todas_las_features_no_descartadas() -> None:
     x, oid, y = unir_features_etiquetas(features, oids)
     solo_modelo, prep_modelo, _ = preparar_conjuntos(x, y, oid, semilla=0)
     todas, prep_todas, descartadas = preparar_conjuntos(
-        x, y, oid, semilla=0, solo_periodo_color=False
+        x, y, oid, semilla=0, solo_periodo_color=False, metodo="actual"
     )
     assert set(prep_modelo.columnas_) < set(prep_todas.columnas_)
     assert todas["x_train"].shape[1] == x.shape[1] - len(descartadas)

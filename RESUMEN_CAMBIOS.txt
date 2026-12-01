@@ -590,3 +590,46 @@ Reglas que se siguieron en todas las decisiones:
     --con-gmm --con-gmm-clase --con-vade) para tener los números del código principal.
   - Probar VaDE con la energía del latente como puntaje (en vez de -ELBO), que no depende de la
     reconstrucción.
+
+=====================================================================================================
+10. PREPROCESAMIENTO DEL REPOSITORIO ACTIVADO (rama feat/preprocesamiento-alerce)
+=====================================================================================================
+
+  Detalle: resultados_preprocesamiento_alerce/RESULTADOS.md.
+
+10.1 QUÉ CAMBIÓ
+
+  - config.PREPROCESAMIENTO = "alerce": preparar_conjuntos (con solo_periodo_color=False) y el
+    protocolo del paper usan el preprocesamiento de AnomalyALeRCE. "actual" vuelve al anterior.
+  - Corrección: el repositorio usa todas las features menos las prohibidas (154). La versión de la
+    sección 5.4 partía de nuestras 140 y dejaba 121 (sin no-detecciones, colores WISE ni las 18
+    FEATURES_EXCLUIDAS, que el repositorio sí usa).
+  - Filtro de calidad antes de partir: >= 6 detecciones en g y en r (7180 de 8419). El de flags no
+    se activó (necesita lcs.parquet y deja el 31%).
+  - Rangos fijos de su tabla (idénticos al repositorio, verificados), log, tanh y NaN = -1.1.
+  - preprocesamiento_alerce.py: columnas_repositorio y pasa_detecciones (sin importar torch).
+  - datos.tablas_sinteticas agrega n_det_g y n_det_r (con un generador aparte), para que los tests
+    con datos sintéticos pasen el filtro.
+  - comparar_preprocesamiento.py y test_meeting2 (test de las 140 features) fijan metodo="actual".
+  - tests/test_preparar_alerce.py (3 pruebas, sin torch, pasan).
+  - scripts/sin_pytorch/: run_protocolo_np.py usa el mismo preprocesamiento (PREPROC=actual_filtrado
+    para la comparación justa) y clustering_mismas_estrellas.py. Ya pasan el lint.
+
+10.2 RESULTADOS (NumPy, 25 folds del protocolo; "anterior" sobre las mismas estrellas filtradas)
+
+    Detector          AUROC anterior   AUROC repositorio
+    MCDSVDD           0.827            0.807
+    Autoencoder       0.667            0.672
+    GMM               0.577            0.581
+    VaDE              0.660            0.616
+    VaDE con clases   0.661            0.640
+
+  Clustering en test (ARI): GMM 0.314 -> 0.107, MCDSVDD 0.850 -> 0.829.
+  Conclusión: no mejora. El filtro sí sube los números (MCDSVDD 0.803 -> 0.827), pero porque mide
+  sobre estrellas más fáciles.
+
+10.3 PENDIENTE
+
+  - Re-ejecutar el notebook con PyTorch: sus salidas son del preprocesamiento anterior.
+  - Decidir si se mantiene "alerce" o se vuelve a "actual" (una línea en config.py).
+  - DAGMM con el preprocesamiento nuevo no se midió (no hay versión en NumPy).

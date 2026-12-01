@@ -117,6 +117,9 @@ def tablas_sinteticas(
         "gal_b",
         "sgscore1",
     ]
+    # conteo de detecciones (filtro de >= 6 en g y en r del preprocesamiento del repositorio), con
+    # un generador aparte para no cambiar el resto de los valores sintéticos
+    rng_det = np.random.default_rng(1000 + semilla)
     idx = 0
     for clase in clases:
         for _ in range(n_por_clase):
@@ -131,6 +134,8 @@ def tablas_sinteticas(
             }
             for c in feat_extra:
                 fila[c] = float(rng.normal(0, 1))
+            fila["n_det_g"] = int(rng_det.integers(6, 60))
+            fila["n_det_r"] = int(rng_det.integers(6, 60))
             if rng.random() < 0.1:
                 fila["Q31_r"] = np.nan
             filas.append(fila)
