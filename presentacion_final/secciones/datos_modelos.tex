@@ -1,0 +1,166 @@
+% ============================================================
+% Sección: preprocesamiento y modelos
+% Figuras: figures/umap_features.png, grupos_modelos.png
+% ============================================================
+\section{Modelos}
+
+% ============================================================
+\begin{frame}
+\frametitle{Preprocesamiento de las features}
+\vspace{-0.4em}
+\begin{columns}[c]
+\begin{column}{0.36\textwidth}
+{\small \textbf{Pasos}} {\scriptsize (ajustados solo con train)}
+{\small
+\begin{enumerate}\itemsep=4pt
+\item Quitar 38 features con datos faltantes no físicos o poco importantes: quedan \textbf{140}
+\item Logaritmo a los períodos y a las features de cola larga
+\item Recortar valores extremos a los percentiles 1 y 99
+\item Rellenar faltantes con la mediana y escalar con z-score
+\end{enumerate}
+}
+\vspace{0.4em}
+{\small GMM y DAGMM usan solo las \textbf{30} features más importantes según Sánchez-Sáez et al.\ (2021):
+con ellas detectan mejor.}
+\end{column}
+\begin{column}{0.62\textwidth}
+\centering
+\includegraphics[width=\textwidth]{figures/umap_features.png}\\[0.2em]
+{\scriptsize UMAP de las features de las 8.419 estrellas, coloreado por clase. Sin preprocesar, una feature de
+escala $10^{12}$ domina las distancias y no aparece estructura}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ============================================================
+\begin{frame}
+\frametitle{Modelos: la base común es un autoencoder}
+\vspace{0.2em}
+\begin{center}
+\begin{tikzpicture}[x=0.98cm, y=0.9cm, font=\scriptsize]
+  % entrada
+  \draw[thick, fill=gray!12] (0,-1.5) rectangle (0.55,1.5);
+  \node[rotate=90] at (0.275,0) {\small $x$: 140 features};
+  % encoder
+  \draw[thick, draw=structure, fill=structure!15] (0.9,1.5) -- (3.9,0.5) -- (3.9,-0.5) -- (0.9,-1.5) -- cycle;
+  \node[align=center, text=structure] at (2.35,0) {\small\textbf{encoder}\\ 512 -- 256 -- 128};
+  % latente
+  \draw[very thick, draw=structure, fill=structure!45] (4.2,-0.5) rectangle (4.85,0.5);
+  \node[align=center, text=white] at (4.525,0) {\small $z$\\ 10};
+  % decoder
+  \draw[thick, fill=gray!12] (5.2,0.5) -- (8.2,1.5) -- (8.2,-1.5) -- (5.2,-0.5) -- cycle;
+  \node[align=center] at (6.75,0) {\small\textbf{decoder}\\ 128 -- 256 -- 512};
+  % salida
+  \draw[thick, fill=gray!12] (8.55,-1.5) rectangle (9.1,1.5);
+  \node[rotate=90] at (8.825,0) {\small $\hat x$: reconstrucción};
+  \draw[fl] (0.55,0) -- (0.9,0);
+  \draw[fl] (3.9,0) -- (4.2,0);
+  \draw[fl] (4.85,0) -- (5.2,0);
+  \draw[fl] (8.2,0) -- (8.55,0);
+  % pérdida
+  \draw[thick, dashed, gray, <->, >=stealth] (0.275,1.65) to[bend left=12]
+    node[above, text=black] {\footnotesize se entrena para que $\hat x \approx x$:\ error $\|x-\hat x\|^2$} (8.825,1.65);
+  % detectores sobre el latente
+  \node[cajaazul, text width=2.6cm, fill=white] (g) at (0.6,-2.85)
+    {\textbf{GMM}: densidad de $z$\\ {\color{gray} 30 features, sin clases}};
+  \node[cajaazul, text width=2.6cm, fill=white] (d) at (4.525,-2.85)
+    {\textbf{DAGMM}: densidad de $z$, entrenado junto\\ {\color{gray} 30 features, sin clases}};
+  \node[cajaazul, text width=2.6cm, fill=white] (m) at (8.45,-2.85)
+    {\textbf{MCDSVDD}: distancia a centros\\ {\color{gray} 140 features, con clases}};
+  \draw[fl, structure] (4.525,-0.5) -- (g.north);
+  \draw[fl, structure] (4.525,-0.5) -- (d.north);
+  \draw[fl, structure] (4.525,-0.5) -- (m.north);
+\end{tikzpicture}
+\end{center}
+\end{frame}
+
+% ============================================================
+\begin{frame}
+\frametitle{Grupos que forma cada modelo}
+\vspace{-0.9em}
+\begin{center}
+\includegraphics[width=0.96\textwidth]{figures/grupos_modelos.png}
+\end{center}
+\vspace{-1.0em}
+{\scriptsize Arriba: latente de test (UMAP), color = clase real. Abajo: clases dentro de cada grupo del modelo.
+ARI: 0 es el azar y 1 es que los grupos coinciden con las clases.}
+\end{frame}
+
+% ============================================================
+\begin{frame}
+\frametitle{Modelos: tres formas de medir qué tan rara es una estrella}
+\vspace{-0.5em}
+\begin{columns}[T]
+% ---------------- GMM
+\begin{column}{0.32\textwidth}
+\centering
+{\small\bfseries\color{structure} GMM {\normalfont\color{gray}(mezcla de gaussianas)}}\\[0.3em]
+\begin{tikzpicture}[x=1cm, y=1cm]
+  \draw[gray!60, rounded corners=2pt] (-1.9,-1.35) rectangle (1.9,1.35);
+  \node[gray, font=\tiny, anchor=north west] at (-1.9,1.35) {latente $z$};
+  \foreach \cx/\cy/\a/\b/\r in {-0.8/0.35/0.75/0.42/20, 0.55/0.55/0.6/0.35/-25, 0.0/-0.65/0.85/0.33/5}{
+    \fill[structure!14] (\cx,\cy) ellipse [x radius=\a, y radius=\b, rotate=\r];
+    \draw[structure!70] (\cx,\cy) ellipse [x radius=\a, y radius=\b, rotate=\r];
+    \pgfmathsetseed{7}
+    \foreach \k in {1,...,9}{\fill[structure] ($(\cx,\cy)+({0.55*\a*rand},{0.55*\b*rand})$) circle (0.9pt);}
+  }
+  \fill[malo] (1.55,-1.15) circle (1.8pt);
+  \node[malo, font=\tiny, anchor=east] at (1.47,-1.15) {baja densidad};
+\end{tikzpicture}\\[0.3em]
+{\footnotesize
+\begin{itemize}\itemsep=1pt
+\item 5 gaussianas ajustadas sobre $z$, sin clases (EM propio)
+\item \textbf{Puntaje}: $-\log p(z)$
+\end{itemize}
+}
+\end{column}
+% ---------------- DAGMM
+\begin{column}{0.32\textwidth}
+\centering
+{\small\bfseries\color{structure} DAGMM {\normalfont\color{gray}(Zong et al.\ 2018)}}\\[0.3em]
+\begin{tikzpicture}[x=1cm, y=1cm, font=\tiny]
+  \draw[gray!60, rounded corners=2pt] (-1.9,-1.35) rectangle (1.9,1.35);
+  \node[caja, fill=structure!12, draw=structure, text width=1.25cm, font=\tiny] (ae) at (-1.0,0.65)
+    {autoencoder};
+  \node[caja, fill=white, text width=1.25cm, font=\tiny] (z) at (1.0,0.65) {$z$ + error de reconstrucción};
+  \node[caja, fill=white, text width=1.25cm, font=\tiny] (est) at (1.0,-0.65) {red de estimación};
+  \node[caja, fill=structure!12, draw=structure, text width=1.25cm, font=\tiny] (gm) at (-1.0,-0.65)
+    {GMM $\Rightarrow$ energía};
+  \draw[fl, thin] (ae) -- (z);
+  \draw[fl, thin] (z) -- (est);
+  \draw[fl, thin] (est) -- (gm);
+  \node[malo, font=\tiny] at (0,0) {una sola pérdida};
+\end{tikzpicture}\\[0.3em]
+{\footnotesize
+\begin{itemize}\itemsep=1pt
+\item Autoencoder y GMM se \textbf{entrenan juntos}, sin clases
+\item \textbf{Puntaje}: energía ($-\log p$)
+\end{itemize}
+}
+\end{column}
+% ---------------- MCDSVDD
+\begin{column}{0.32\textwidth}
+\centering
+{\small\bfseries\color{structure} MCDSVDD {\normalfont\color{gray}(Pérez-C.\ 2023)}}\\[0.3em]
+\begin{tikzpicture}[x=1cm, y=1cm]
+  \draw[gray!60, rounded corners=2pt] (-1.9,-1.35) rectangle (1.9,1.35);
+  \node[gray, font=\tiny, anchor=north west] at (-1.9,1.35) {latente $z$};
+  \pgfmathsetseed{3}
+  \foreach \cx/\cy/\col in {-1.15/0.55/blue!60!black, -0.05/0.8/orange!85!black, 1.1/0.5/green!55!black,
+                            -0.8/-0.6/red!70!black, 0.75/-0.7/magenta}{
+    \draw[\col, dashed] (\cx,\cy) circle (0.36);
+    \foreach \k in {1,...,7}{\fill[\col] ($(\cx,\cy)+({0.2*rand},{0.2*rand})$) circle (0.9pt);}
+    \fill[\col] (\cx,\cy) node[font=\tiny, black] {+};
+  }
+  \fill[malo] (-0.1,-1.18) circle (1.8pt);
+  \node[malo, font=\tiny, anchor=west] at (-0.02,-1.18) {lejos de todos};
+\end{tikzpicture}\\[0.3em]
+{\footnotesize
+\begin{itemize}\itemsep=1pt
+\item \textbf{Un centro por clase}: la red acerca cada estrella al de su clase
+\item \textbf{Puntaje}: distancia al centro más cercano
+\end{itemize}
+}
+\end{column}
+\end{columns}
+\end{frame}
