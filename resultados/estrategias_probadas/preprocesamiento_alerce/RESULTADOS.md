@@ -18,7 +18,7 @@
    idénticas a las del repositorio (verificado con un script).
 4. Los lotes balanceados del repositorio quedan apagados: MCDSVDD ya balancea con la ecuación 5.
 
-Se corrió con la reimplementación en NumPy (`scripts/sin_pytorch/`). Como el repositorio filtra
+Se corrió con la reimplementación en NumPy (`scripts/experimentos/sin_pytorch/`). Como el repositorio filtra
 estrellas (las mal observadas, que son las difíciles), se midió también el preprocesamiento
 anterior sobre **las mismas estrellas filtradas**: es la comparación justa.
 
