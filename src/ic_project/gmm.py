@@ -2,7 +2,7 @@
 
 Reemplaza a ``sklearn.mixture.GaussianMixture(covariance_type="full")``. Conserva los nombres de
 sus parámetros, atributos y métodos (``fit``, ``predict``, ``predict_proba``, ``score_samples``,
-``bic``, ``means_``, ``precisions_``...) para que el notebook y ``cualitativo.py`` la usen igual.
+``bic``, ``means_``, ``precisions_``...) para que el notebook y los scripts la usen igual.
 
 Notación: N objetos x_n de dimensión D y K componentes. El componente k tiene peso pi_k, media
 mu_k y covarianza Sigma_k. La densidad del modelo es

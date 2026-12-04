@@ -24,7 +24,7 @@ semillas. Se mide:
 - F1 macro de un random forest (con los hiperparámetros elegidos en el notebook);
 - ARI de MCDSVDD (solo semilla 42, porque tarda más).
 
-Uso: uv run python scripts/comparar_preprocesamiento.py --paso 2
+Uso: uv run python scripts/experimentos/comparar_preprocesamiento.py --paso 2
 Guarda las tablas en results/preprocesamiento/.
 """
 
@@ -39,7 +39,7 @@ import warnings
 from pathlib import Path
 
 os.environ.setdefault("MPLBACKEND", "Agg")
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 warnings.filterwarnings("ignore")
 
 import numpy as np  # noqa: E402

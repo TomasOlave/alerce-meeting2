@@ -206,6 +206,7 @@ def preparar_conjuntos(
     solo_periodo_color: bool = True,
     excluir: Sequence[str] = FEATURES_EXCLUIDAS,
     metodo: str | None = None,
+    columnas: Sequence[str] | None = None,
 ) -> tuple[dict[str, np.ndarray | pd.Series], Preprocesador, list[str]]:
     """Descarta columnas problemáticas, se queda con periodo y color, y ajusta solo en train.
 
@@ -215,7 +216,17 @@ def preparar_conjuntos(
     `metodo` (por defecto PREPROCESAMIENTO de config.py) solo se usa con `solo_periodo_color=False`:
     "alerce" aplica el preprocesamiento del repositorio del paper (ver `_preparar_alerce`; ahí
     `excluir` no se usa) y "actual" el de esta función.
+
+    `columnas`: si se pasa, entran exactamente esas features (aunque estén entre las que se
+    descartan, como los colores WISE) con el preprocesamiento "actual"; `solo_periodo_color`,
+    `excluir` y `metodo` no se usan. Ver TOP30_PERIODICO_SANCHEZ_SAEZ en config.py.
     """
+    if columnas is not None:
+        faltan = [c for c in columnas if c not in x.columns]
+        if faltan:
+            raise ValueError(f"columnas que no están en los datos: {faltan}")
+        malas = [c for c in x.columns if c not in columnas]
+        return _preparar_actual(x[list(columnas)], y, oids, semilla, malas)
     metodo = PREPROCESAMIENTO if metodo is None else metodo
     if metodo not in ("alerce", "actual"):
         raise ValueError("metodo debe ser 'alerce' o 'actual'")
@@ -233,6 +244,13 @@ def preparar_conjuntos(
         sobran = [c for c in x_sel.columns if c not in quedan]
         descartadas = sorted(set(malas) | set(sobran))
         x_sel = x_sel.loc[:, quedan]
+    return _preparar_actual(x_sel, y, oids, semilla, descartadas)
+
+
+def _preparar_actual(
+    x_sel: pd.DataFrame, y: pd.Series, oids: pd.Series, semilla: int, descartadas: list[str]
+) -> tuple[dict[str, np.ndarray | pd.Series], Preprocesador, list[str]]:
+    """Partición 70/15/15, log/arcsinh, recorte 1-99, mediana y z-score, ajustados con train."""
     partes = particionar(x_sel, y, oids, semilla=semilla)
     spec = especificar_transformaciones(partes["x_train"])
     periodos: dict[str, pd.Series] = {}

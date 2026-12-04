@@ -84,8 +84,8 @@ def preparar_fold(i_tr, otros):
 
 # --------------------------------
 
-(Path(__file__).resolve().parents[2] / "results").mkdir(exist_ok=True)
-ruta = str(Path(__file__).resolve().parents[2] / "results" / f"protocolo_numpy_{VARIANTE}.csv")
+(Path(__file__).resolve().parents[3] / "results").mkdir(exist_ok=True)
+ruta = str(Path(__file__).resolve().parents[3] / "results" / f"protocolo_numpy_{VARIANTE}.csv")
 hechos = set()
 if Path(ruta).exists():
     d = pd.read_csv(ruta)
@@ -111,10 +111,6 @@ for clase in sorted(set(y)):
         P = {"mcdsvdd": mcd.puntaje(dat["ts2"]), "ae": M.error_reconstruccion(ae, dat["ts2"])}
         za_tr, za_ts = ae.latente(dat["train"]), ae.latente(dat["ts2"])
         P["gmm"] = -MezclaGaussianas(5, n_init=5, random_state=SEM).fit(za_tr).score_samples(za_ts)
-        v, hv = M.entrenar_vade(ae, dat["train"], dat["val"], n_comp=5, semilla=SEM)
-        P["vade"] = v.salidas(dat["ts2"])["menos_elbo"]
-        vc, hvc = M.entrenar_vade(ae, dat["train"], dat["val"], y_tr=ytr, y_va=yva, semilla=SEM)
-        P["vade_clase"] = vc.salidas(dat["ts2"])["menos_elbo"]
 
         fila = {"clase_anomala": clase, "fold": fold}
         for k, s in P.items():
@@ -125,8 +121,6 @@ for clase in sorted(set(y)):
             {
                 "epocas_ae": len(hae.val),
                 "epocas_mcdsvdd": len(hm.val),
-                "epocas_vade": len(hv.val),
-                "epocas_vade_clase": len(hvc.val),
                 "n_ts2": len(i_ts2),
                 "segundos": time.time() - t0,
             }

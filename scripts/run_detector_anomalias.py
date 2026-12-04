@@ -1,4 +1,4 @@
-"""Corre el pipeline de notebooks/meeting2.ipynb: autoencoder, GMM y MCDSVDD con 158 features."""
+"""Corre el pipeline de notebooks/detector_anomalias.ipynb: autoencoder, GMM y MCDSVDD."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ os.environ.setdefault("MPLBACKEND", "Agg")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from ic_project.config import EPOCAS_AE, Z_DIM  # noqa: E402
-from ic_project.experimento import correr_meeting2  # noqa: E402
+from ic_project.experimento import correr_detector_anomalias  # noqa: E402
 
 
 def main() -> None:
@@ -28,7 +28,7 @@ def main() -> None:
     )
     parser.add_argument("--sin-importancia", action="store_true")
     args = parser.parse_args()
-    correr_meeting2(
+    correr_detector_anomalias(
         z_dim=args.z_dim,
         epocas_ae=args.epocas_ae,
         epocas_mcd=args.epocas_mcd,

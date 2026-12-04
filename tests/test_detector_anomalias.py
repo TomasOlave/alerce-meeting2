@@ -1,4 +1,4 @@
-"""La partición no filtra información y el pipeline del meeting corre en datos sintéticos."""
+"""La partición no filtra información y el pipeline del detector corre en datos sintéticos."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 
 from ic_project.datos import tablas_sinteticas, unir_features_etiquetas
-from ic_project.experimento import correr_meeting2
+from ic_project.experimento import correr_detector_anomalias
 from ic_project.preprocesamiento import (
     aplicar_transformaciones_elemento,
     especificar_transformaciones,
@@ -61,9 +61,9 @@ def test_las_columnas_log_se_eligen_solo_con_train() -> None:
     assert out["Harmonics_mag_1_g"].iloc[0] == np.log1p(0)
 
 
-def test_pipeline_meeting2_en_sintetico(tmp_path) -> None:
+def test_pipeline_detector_anomalias_en_sintetico(tmp_path) -> None:
     features, _, oids = tablas_sinteticas(n_por_clase=24, n_obs=4, semilla=1)
-    resultado = correr_meeting2(
+    resultado = correr_detector_anomalias(
         tablas=(features, oids),
         z_dim=4,
         epocas_ae=2,
@@ -71,9 +71,13 @@ def test_pipeline_meeting2_en_sintetico(tmp_path) -> None:
         batch=32,
         n_init_gmm=1,
         con_importancia=False,
+        # los datos sintéticos no tienen las 30 del paper: unas que sí tienen (r-W2 es WISE)
+        columnas_gmm=("Multiband_period_g_r", "Q31_r", "Rcs_r", "Skew_r", "r-W2"),
         directorio=tmp_path,
         verbose=False,
     )
+    assert resultado["tamanos"]["features_gmm"] == 5
+    assert (tmp_path / "autoencoder_gmm.pt").exists()
     n_test = resultado["tamanos"]["test"]
     assert int(resultado["tabla_gmm"].to_numpy().sum()) == n_test
     assert int(resultado["tabla_mcdsvdd"].to_numpy().sum()) == n_test

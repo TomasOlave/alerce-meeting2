@@ -1,7 +1,7 @@
 """Compara el GMM propio (ic_project.gmm) con el de scikit-learn sobre el latente del autoencoder.
 
-Entrena el mismo autoencoder que scripts/run_meeting2.py (158 features, z de 8 dimensiones) y
-ajusta los dos GMM con el latente de train. Revisa dos cosas:
+Entrena el mismo autoencoder que scripts/run_detector_anomalias.py (158 features, z de 8
+dimensiones) y ajusta los dos GMM con el latente de train. Revisa dos cosas:
 
 1. Partiendo de los mismos parámetros iniciales, los dos EM llegan a los mismos parámetros.
 2. Cada uno con su propia inicialización (k-means++ propio contra el KMeans de scikit-learn),
@@ -18,7 +18,7 @@ import time
 from pathlib import Path
 
 os.environ.setdefault("MPLBACKEND", "Agg")
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402

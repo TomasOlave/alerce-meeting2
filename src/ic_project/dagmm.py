@@ -1,6 +1,6 @@
 """DAGMM: autoencoder y mezcla de gaussianas entrenados juntos (Zong et al., ICLR 2018).
 
-En el pipeline del meeting 2 el autoencoder se entrena solo para reconstruir y el GMM se ajusta
+En el pipeline principal el autoencoder se entrena solo para reconstruir y el GMM se ajusta
 después sobre su latente. El autoencoder nunca sabe que después se va a agrupar, así que nada obliga
 al latente a formar grupos. DAGMM entrena las dos cosas a la vez, con una sola pérdida:
 

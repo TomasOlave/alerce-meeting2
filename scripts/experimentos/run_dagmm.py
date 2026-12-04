@@ -1,8 +1,8 @@
 """Entrena DAGMM (autoencoder y GMM juntos) y lo compara con el pipeline actual (AE y después GMM).
 
 Uso:
-    uv run python scripts/run_dagmm.py
-    uv run python scripts/run_dagmm.py --lambda-energia 1 --desde-ae
+    uv run python scripts/experimentos/run_dagmm.py
+    uv run python scripts/experimentos/run_dagmm.py --lambda-energia 1 --desde-ae
 
 Todo se ajusta con train y las métricas son de test. Guarda en results/dagmm/ la tabla de
 métricas, la curva de pérdida, el latente de test (UMAP) por clase y por componente, la tabla
@@ -17,7 +17,7 @@ import sys
 from pathlib import Path
 
 os.environ.setdefault("MPLBACKEND", "Agg")
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402

@@ -14,14 +14,15 @@ los objetos que quedan entre dos componentes y los sub-clusters dentro de cada c
 | Ruta | Contenido |
 |---|---|
 | `notebooks/Datos_iniciales.ipynb` | Exploración de los datos: datos faltantes, escalas, descarte de features, transformaciones y UMAP |
-| `notebooks/meeting2.ipynb` | Notebook principal: modelos, métricas, importancia de features y análisis de curvas de luz |
+| `notebooks/detector_anomalias.ipynb` | Notebook principal: modelos, métricas, importancia de features y análisis de curvas de luz |
 | `src/ic_project/` | Implementación: carga de datos, preprocesamiento, autoencoder, MCDSVDD, GMM, métricas y figuras |
-| `scripts/run_meeting2.py` | Corre el pipeline del notebook desde la terminal, sin abrir Jupyter (ver más abajo) |
+| `scripts/run_detector_anomalias.py` | Corre el pipeline del notebook desde la terminal, sin abrir Jupyter (ver más abajo) |
 | `scripts/comparar_gmm.py` | Valida el GMM propio contra el de scikit-learn sobre el latente real |
 | `scripts/run_dagmm.py` | Entrena DAGMM (autoencoder y GMM juntos, `src/ic_project/dagmm.py`) y lo compara con el pipeline actual |
 | `scripts/run_protocolo_mcdsvdd.py` | Evalúa MCDSVDD con el protocolo del paper: cada clase como anomalía, AUROC en 5 folds (`src/ic_project/protocolo.py`) |
 | `scripts/run_gmm_mejorado.py` | Compara en test el GMM sin etiquetas con el GMM por clase y VaDE (ARI, NMI, F1) |
 | `scripts/comparar_preprocesamiento.py` | Compara variantes de preprocesamiento en validación (pasos 1 a 7, ver "Preprocesamiento") |
+| `scripts/comparar_features_sanchez_saez.py` | Prueba el manejo de features de Sánchez-Sáez et al. (2021) con el GMM y DAGMM (paso 9) |
 | `tests/` | Pruebas automáticas |
 | `presentacion/` | Fuente LaTeX de la presentación y el script que genera sus figuras |
 | `data/raw/` | Lugar donde van los datos (no están en el repositorio) |
@@ -33,7 +34,7 @@ Los notebooks se entregan con sus resultados guardados, así que se pueden leer 
 1. `notebooks/Datos_iniciales.ipynb`. Muestra por qué se descartan 20 de las 178 features (no-detecciones y
    colores WISE), por qué el período va en escala logarítmica y que sin preprocesar una sola feature domina
    las distancias.
-2. `notebooks/meeting2.ipynb`, en este orden:
+2. `notebooks/detector_anomalias.ipynb`, en este orden:
    - partición 70/15/15 estratificada, con recorte, imputación y escala z-score ajustados solo en train;
    - autoencoder con cuello de 10 dimensiones;
    - GMM de 5 componentes y MCDSVDD entrenado con el protocolo del paper, con ARI, NMI, silhouette y
@@ -171,14 +172,14 @@ autoencoder × 3 del GMM; ARI y NMI del GMM, F1 de un random forest y ARI de MCD
 | 6 | Recorte: sin recorte, percentiles 1/2.5/5, Tukey 1.5 y 3 IQR | el actual (percentiles 1 y 99) es el mejor |
 | 7 | Escala: z-score, robusta, min-max, cuantiles a normal, Yeo-Johnson | el actual (z-score) es el mejor |
 | 8 | Preprocesamiento de AnomalyALeRCE, parte por parte (`scripts/comparar_preprocesamiento_alerce.py`, notebook 8.4): filtro de calidad, features prohibidas, normalización con rangos fijos + log + tanh y NaN = −1.1, lotes balanceados, y todo junto | **ninguna parte mejora el GMM**, y en DAGMM ninguna mejora a la vez ARI y NMI; todo junto: ARI del GMM 0.297 → 0.127 |
+| 9 | Features de Sánchez-Sáez et al. (2021): las 30 de su Tabla 5 (columna Periodic), con y sin AllWISE, 140 + AllWISE, 30 elegidas con un random forest balanceado, sin magnitudes, NaN fuera de rango (`scripts/comparar_features_sanchez_saez.py`) | el clustering del GMM **no mejora**; DAGMM sí (ARI en test 0.045 → 0.161) y el **GMM como detector de anomalías sí** (AUROC 0.594 → 0.673). Ver la sección siguiente |
 
-**Preprocesamiento activo: el del repositorio** (`PREPROCESAMIENTO = "alerce"` en `config.py`, ver
-`src/ic_project/preprocesamiento_alerce.py`). `preparar_conjuntos` y el protocolo del paper filtran las
-estrellas con ≥ 6 detecciones en g y r (7180 de 8419), usan **todas las features menos las prohibidas del
-repositorio (154)**, como hace el repositorio (no descarta las no-detecciones ni los colores WISE), y
-normalizan con los rangos fijos de su tabla, log, tanh y NaN = −1.1. Con `PREPROCESAMIENTO = "actual"`
-se vuelve al anterior (140 features, z-score). Los lotes balanceados quedan como opción
-(`clases_balanceo`).
+**Preprocesamiento activo: "actual"** (`PREPROCESAMIENTO = "actual"` en `config.py`): 140 features,
+log/arcsinh, recorte en percentiles 1 y 99, imputación con la mediana y z-score, todo ajustado en train y
+sin filtrar estrellas. GMM y DAGMM usan además solo las 30 features de Sánchez-Sáez et al. (ver la sección
+siguiente). El preprocesamiento del repositorio AnomalyALeRCE (`PREPROCESAMIENTO = "alerce"`,
+`src/ic_project/preprocesamiento_alerce.py`: filtro de ≥ 6 detecciones en g y r, 154 features, rangos fijos
+de su tabla, log, tanh y NaN = −1.1, lotes balanceados opcionales) se probó y quedó solo como opción.
 
 Resultado (detalle en `resultados_preprocesamiento_alerce/RESULTADOS.md`, corrido con la versión en NumPy
 de `scripts/sin_pytorch/`): **a igualdad de estrellas, el preprocesamiento del repositorio no mejora**.
@@ -188,9 +189,6 @@ sube los números es el filtro (MCDSVDD 0.803 → 0.827 con el preprocesamiento 
 estrellas más fáciles. Sus rangos están pensados para todas las clases de ALeRCE: con estrellas
 periódicas, 14 de las 154 features quedan fuera de rango en más de la mitad de los objetos.
 
-**Importante:** el notebook y las tablas de esta sección y de las siguientes se generaron con el
-preprocesamiento anterior; hay que volver a ejecutarlos con PyTorch para que reflejen el nuevo.
-
 El paso 8 (antes de activarlo): La comparación del paso 8 se corrió reducida (8 de las 10 variantes, 1
 semilla del autoencoder × 3 del GMM, DAGMM con 1 semilla y 100 épocas), por tiempo. Faltan
 `alerce_repo_mediana` y `repo_adaptado`, así que el efecto de NaN = −1.1 no está separado del de la escala.
@@ -199,15 +197,42 @@ Las 18 excluidas (`FEATURES_EXCLUIDAS`) son las versiones de la banda r de featu
 `MHPS_PN_flag`, `delta_period_r` y `SPM_chi_r`. El protocolo de MCDSVDD (`protocolo.py`) sigue usando las
 158 features, porque replica al paper.
 
-Resultados principales en test:
+Resultados principales en test (notebook, semilla 42; GMM y DAGMM con las 30 del paper):
 
-| Modelo | ARI | NMI |
-|---|---|---|
-| GMM | 0.330 | 0.372 |
-| DAGMM | 0.023 | 0.085 |
-| MCDSVDD | 0.775 | 0.724 |
+| Modelo | Features | ARI | NMI |
+|---|---|---|---|
+| GMM | 30 | 0.247 | 0.337 |
+| DAGMM | 30 | 0.159 | 0.265 |
+| MCDSVDD | 140 | 0.775 | 0.724 |
 
-Con las 158 features eran GMM 0.284 / 0.316 y MCDSVDD 0.770 / 0.714.
+Con las 140 features el GMM daba 0.330 / 0.372 y DAGMM 0.023 / 0.085; con las 158, GMM 0.284 / 0.316
+y MCDSVDD 0.770 / 0.714.
+
+### Features de Sánchez-Sáez et al. (2021)
+
+El clasificador de curvas de luz de ALeRCE (AJ 161, 141) usa 152 features. Su Tabla 5 lista las 30
+más importantes de cada clasificador, y la columna *Periodic* corresponde a nuestras clases
+(`TOP30_PERIODICO_SANCHEZ_SAEZ` en `config.py`): 24 ya estaban entre las 140 y 6 son colores
+AllWISE que el pipeline descartaba. `preparar_conjuntos(..., columnas=...)` y
+`run_protocolo_mcdsvdd.py --features top30_periodico | top30_propio` usan una lista de features
+elegida con el preprocesamiento "actual". En `top30_propio`, un random forest balanceado
+(`importancia.ranking_balanceado`) elige las 30 en cada fold sin ver la clase escondida.
+Detalle en `resultados_features_sanchez_saez/RESULTADOS.md`:
+
+| | Base (140) | Top 30 del paper | Top 30 propio |
+|---|---|---|---|
+| GMM, ARI en test | **0.328** | 0.166 | 0.284 |
+| DAGMM, ARI en test | 0.045 | **0.161** | 0.144 |
+| GMM, AUROC del protocolo | 0.594 | **0.673** (24/25 folds) | 0.636 |
+| DAGMM, AUROC del protocolo | 0.591 | 0.617 (no significativo) | 0.625 |
+| MCDSVDD, AUROC del protocolo | **0.808** | 0.771 | 0.780 |
+
+Las 30 del paper mejoran al GMM como detector de anomalías (sobre todo CEP: 0.50 → 0.71) y a
+DAGMM como clustering (separa las LPV del resto), pero empeoran el clustering del GMM y a MCDSVDD.
+
+**Decisión (opción A, `FEATURES_GMM_DAGMM` en `config.py`):** como el objetivo es detectar anomalías,
+GMM y DAGMM usan las 30 del paper y MCDSVDD y el autoencoder, las 140. Todos con el preprocesamiento
+"actual" y la misma partición. El notebook y `scripts/run_detector_anomalias.py` lo aplican.
 
 ### Detección de anomalías con todos los modelos y ranking (notebook 16.4 y 19)
 
@@ -221,10 +246,11 @@ autoencoder y de MCDSVDD, VaDE y VaDE con clases (de Tomás). En test (semilla 4
 | GMM por clase (MCDSVDD) | 0.797 | 14 | LPV 9, EB 2, otras 3 |
 | VaDE / VaDE con clases | 0.660 / 0.660 | 19 / 16 | LPV 13 / 11, el resto EB, CEP y RRL |
 | GMM por clase (AE) | 0.607 | 8 | LPV 7, EB 1 |
-| GMM / DAGMM | 0.594 / 0.591 | 5 / 12 | LPV 5 / 9, el resto de DAGMM EB y CEP |
+| GMM (30 features) | 0.673 | 10 | LPV 8, EB 1, RRL 1 |
+| DAGMM (30 features) | 0.617 | 17 | LPV 14, CEP 2, EB 1 |
 
-El AUROC de MCDSVDD, GMM y DAGMM es de nuestra corrida del protocolo (PyTorch) y el de los otros cuatro,
-de la corrida de Tomás (NumPy).
+El AUROC de MCDSVDD, GMM y DAGMM es de nuestras corridas del protocolo (PyTorch; MCDSVDD con 140
+features, GMM y DAGMM con 30) y el de los otros cuatro, de la corrida de Tomás (NumPy, 140 features).
 
 Hay dos familias que casi no coinciden: los detectores sobre el latente de MCDSVDD (MCDSVDD y GMM por
 clase sobre ese latente; Jaccard 0.29, Spearman 0.82) y los que dependen del autoencoder (GMM, DAGMM,
@@ -259,7 +285,7 @@ repositorio.
 
 ## Cómo ejecutar
 
-- **Notebooks.** Ejecutar `notebooks/meeting2.ipynb` de principio a fin toma unos 5 minutos en CPU (la
+- **Notebooks.** Ejecutar `notebooks/detector_anomalias.ipynb` de principio a fin toma unos 5 minutos en CPU (la
   búsqueda del random forest es lo más lento). Todas las semillas son 42.
 - **Pruebas.**
 
@@ -271,8 +297,9 @@ repositorio.
   sintéticos, que el GMM propio dé lo mismo que scikit-learn partiendo de los mismos parámetros, que la
   pérdida de MCDSVDD sea la ecuación 5 del paper, que en el protocolo la clase anómala no se filtre al
   entrenamiento, que el GMM por clase elija el número correcto de componentes y detecte una clase
-  escondida que el GMM sin etiquetas no ve, y que los términos de la ELBO de VaDE sean las KL entre
-  gaussianas.
+  escondida que el GMM sin etiquetas no ve, que los términos de la ELBO de VaDE sean las KL entre
+  gaussianas, y que con una lista de features entren exactamente esas y su selección en el
+  protocolo no vea la clase escondida.
 - **Lint.**
 
   ```bash
@@ -282,12 +309,12 @@ repositorio.
 - **Script.**
 
   ```bash
-  uv run python scripts/run_meeting2.py
+  uv run python scripts/run_detector_anomalias.py
   ```
 
-  Hace lo mismo que la primera parte de `notebooks/meeting2.ipynb` (158 features, autoencoder, GMM, MCDSVDD
-  con el protocolo del paper e importancia de features) y entrega las mismas métricas en test. Guarda en
-  `results/` las figuras, `metricas_test.csv`, `resumen_meeting2.json` y los modelos entrenados. Con
+  Hace lo mismo que la primera parte de `notebooks/detector_anomalias.ipynb` (autoencoder y MCDSVDD con las
+  140 features, GMM sobre el latente de otro autoencoder con las 30 del paper, e importancia de features) y entrega las mismas métricas en test. Guarda en
+  `results/` las figuras, `metricas_test.csv`, `resumen_detector_anomalias.json` y los modelos entrenados. Con
   `--sin-balancear` MCDSVDD promedia sobre objetos en vez de usar la ecuación 5. El análisis de curvas de
   luz (prototipos, outliers y sub-clusters) está solo en el notebook.
 

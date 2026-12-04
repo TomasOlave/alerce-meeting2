@@ -4,7 +4,7 @@ import sys
 
 import numpy as np
 
-sys.path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parents[2] / "src"))
+sys.path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parents[3] / "src"))
 import np_modelos as M
 
 M.DT = np.float64
@@ -47,19 +47,4 @@ def back_ae():
 
 
 chequear("ae", loss_ae, back_ae, ae.params())
-y = np.array([0, 1, 2, 0, 1, 2, 0, 0, 1, 2, 2, 2, 1, 0, 0, 1])
-v = M.VaDE(ae, x, 3, y_tr=y)
-v.mp += rng.normal(size=v.mp.shape) * 0.3
-v.lvp += rng.normal(size=v.lvp.shape) * 0.3
-
-
-def loss_v():
-    return float(v.paso(x, y, True, np.random.default_rng(5))[0].mean())
-
-
-def back_v():
-    v.paso(x, y, True, np.random.default_rng(5), backward=True)
-
-
-chequear("vade", loss_v, back_v, v.params())
-print("OK: los gradientes a mano coinciden con los numéricos (autoencoder y VaDE con clases)")
+print("OK: los gradientes a mano del autoencoder coinciden con los numéricos")

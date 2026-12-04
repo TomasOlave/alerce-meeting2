@@ -24,8 +24,9 @@ completo (para comparar los filtros con la base sobre las mismas estrellas). Con
 stopping usa la validación filtrada.
 
 Uso:
-    uv run python scripts/comparar_preprocesamiento_alerce.py
-    uv run python scripts/comparar_preprocesamiento_alerce.py --variantes base alerce_repo
+    uv run python scripts/experimentos/comparar_preprocesamiento_alerce.py
+    uv run python scripts/experimentos/comparar_preprocesamiento_alerce.py \
+        --variantes base alerce_repo
 Guarda results/preprocesamiento/alerce_detalle.csv (se va escribiendo) y alerce_resumen.csv.
 """
 
@@ -39,7 +40,7 @@ import warnings
 from pathlib import Path
 
 os.environ.setdefault("MPLBACKEND", "Agg")
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 warnings.filterwarnings("ignore")
 
 import numpy as np  # noqa: E402
