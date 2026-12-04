@@ -1,0 +1,285 @@
+% ============================================================
+% Anexo (para preguntas). Va después de la portada repetida.
+% Figuras: curva_ejemplo, transformaciones, preprocesamiento, preprocesamiento_por_clase, latentes,
+%          clusters_clases, candidatos_vs_errores, ubicacion_anomalias, estabilidad
+% ============================================================
+\section{Anexo}
+
+% ============================================================
+\begin{frame}
+\frametitle{Anexo: curva de luz y período}
+\vspace{-0.6em}
+\begin{center}
+\includegraphics[width=0.84\textwidth]{figures/curva_ejemplo.png}\\[-0.1em]
+{\scriptsize \textcolor{green!55!black}{$\blacksquare$} banda g \quad \textcolor{red!80!black}{$\blacksquare$}
+banda r}
+\end{center}
+\vspace{-0.4em}
+{\small
+\begin{itemize}\itemsep=3pt
+\item \textbf{Curva de luz}: brillo de una estrella en el tiempo. En una estrella periódica se repite con un
+  \textbf{período}, y al plegarla con él se ve su forma
+\item \textbf{ALeRCE} clasifica las alertas del survey ZTF y resume cada curva en 178 features
+\end{itemize}
+}
+\end{frame}
+
+% ============================================================
+\begin{frame}
+\frametitle{Anexo: cómo leer el AUROC}
+\vspace{-0.5em}
+\begin{columns}[c]
+\begin{column}{0.48\textwidth}
+\centering
+\includegraphics[width=\textwidth]{figures/auroc_guia.png}
+\end{column}
+\begin{column}{0.48\textwidth}
+{\footnotesize
+\begin{itemize}\itemsep=4pt
+\item Se ordena a las estrellas de test por su puntaje y se mueve un umbral desde el más alto al más bajo
+\item La curva ROC muestra, para cada umbral, cuántas escondidas se detectan contra cuántas normales se marcan
+  como raras por error
+\item \textbf{AUROC} es el área bajo esa curva: la probabilidad de que una escondida tenga más puntaje que una
+  normal. 0,5 es el azar y 1 es perfecto
+\item No necesita fijar un umbral: mide solo el orden
+\end{itemize}
+}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ============================================================
+\begin{frame}
+\frametitle{Anexo: detalle del protocolo del paper}
+\vspace{-0.5em}
+\begin{columns}[T]
+\begin{column}{0.42\textwidth}
+{\scriptsize
+\begin{itemize}\itemsep=2pt
+\item Pérez-Carrasco et al.\ (2023), sección 4. Para cada clase y cada una de 5 particiones estratificadas:
+  la clase se saca de train y validación, los modelos se entrenan con las otras 4 (early stopping con
+  validación) y el test tiene las 4 clases más un \textbf{10\,\%} de la escondida (por ejemplo 1.611 estrellas,
+  161 de CEP)
+\item MCDSVDD y el autoencoder usan 140 features; GMM y DAGMM, 30. Dos corridas con \textbf{las mismas particiones
+  y las mismas estrellas en cada test}
+\item Autoencoder: puntaje = error de reconstrucción (referencia)
+\item 5 clases $\times$ 5 particiones = 25 AUROC por modelo
+\end{itemize}
+}
+\end{column}
+\begin{column}{0.56\textwidth}
+\centering
+{\footnotesize AUROC por clase escondida (media $\pm$ desviación)}\\[0.4em]
+{\scriptsize \setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{lccccc}
+\toprule
+ & MCDSVDD & GMM & DAGMM & Autoenc. & Paper \\
+\midrule
+CEP  & 0,86\,$\pm$\,0,02 & 0,71\,$\pm$\,0,02 & 0,71\,$\pm$\,0,01 & 0,62\,$\pm$\,0,01 & 0,86 \\
+DSCT & 0,74\,$\pm$\,0,04 & 0,54\,$\pm$\,0,03 & 0,41\,$\pm$\,0,01 & 0,57\,$\pm$\,0,00 & 0,82 \\
+EB   & 0,81\,$\pm$\,0,02 & 0,61\,$\pm$\,0,02 & 0,57\,$\pm$\,0,01 & 0,73\,$\pm$\,0,01 & 0,95 \\
+LPV  & 0,80\,$\pm$\,0,01 & 0,99\,$\pm$\,0,00 & 0,99\,$\pm$\,0,01 & 0,97\,$\pm$\,0,00 & 0,95 \\
+RRL  & 0,83\,$\pm$\,0,01 & 0,52\,$\pm$\,0,01 & 0,40\,$\pm$\,0,01 & 0,44\,$\pm$\,0,01 & 0,95 \\
+\midrule
+Promedio & 0,81 & 0,67 & 0,62 & 0,67 & 0,91 \\
+\bottomrule
+\end{tabular}
+}
+\vspace{0.6em}
+
+\parbox{0.95\linewidth}{\scriptsize DAGMM queda bajo 0,5 en DSCT y RRL: pone al 84\,\% de las estrellas en un solo
+componente, donde caen todas las clases de período corto, así que una de ellas escondida parece normal.}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ============================================================
+\begin{frame}
+\frametitle{Anexo: detalle de nuestro preprocesamiento}
+\vspace{-0.5em}
+\begin{columns}[c]
+\begin{column}{0.50\textwidth}
+{\footnotesize
+\begin{itemize}\itemsep=4pt
+\item \textbf{Descartadas (38)}: 14 de no-detecciones previas a la primera alerta y 6 colores WISE (su faltante
+  no es física de la estrella), más 18 con muchos faltantes o poca importancia en un random forest
+\item Un random forest clasifica igual con 140 que con 178 features (F1 macro 0,92)
+\item \textbf{Logaritmo}: los períodos van de horas a cientos de días
+\item \textbf{Recorte}: lo que queda fuera de los percentiles 1 y 99 de train se reemplaza por el límite, sin
+  eliminar estrellas
+\item Partición 70/15/15 estratificada; todo se ajusta \textbf{solo con train}
+\end{itemize}
+}
+\end{column}
+\begin{column}{0.48\textwidth}
+\centering
+\includegraphics[width=0.92\textwidth]{figures/transformaciones.png}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ============================================================
+\begin{frame}
+\frametitle{Anexo: por qué no nos funcionó el preprocesamiento del repositorio}
+\vspace{-0.5em}
+\begin{center}
+\includegraphics[width=0.88\textwidth]{figures/preprocesamiento.png}
+\end{center}
+\vspace{-0.4em}
+{\footnotesize
+\begin{itemize}\itemsep=2pt
+\item Usa rangos fijos pensados para \emph{todas} las clases de ALeRCE (supernovas, núcleos activos\ldots). Con solo
+  estrellas periódicas, \textbf{14 features} quedan fuera de su rango en más de la mitad de las estrellas y la tanh
+  las comprime
+\item Además descarta el 15\,\% de las estrellas (pocas observaciones): justo las difíciles
+\end{itemize}
+}
+\end{frame}
+
+% ============================================================
+\begin{frame}
+\frametitle{Anexo: detalle del preprocesamiento del repositorio}
+\vspace{-0.5em}
+\begin{columns}[T]
+\begin{column}{0.50\textwidth}
+{\footnotesize \textbf{Qué hace} el repositorio AnomalyALeRCE (lo reimplementamos y verificamos sus tablas)
+\begin{enumerate}\itemsep=2pt
+\item Solo estrellas con 6 o más observaciones en g y en r: quedan 7.180 de 8.419
+\item 154 features, todas menos las prohibidas del repositorio
+\item Rangos fijos de su tabla, logaritmo, \textbf{tanh} y faltantes $= -1{,}1$
+\end{enumerate}
+\vspace{0.3em}
+\textbf{Comparación justa}: el nuestro aplicado a las mismas 7.180 estrellas
+\begin{itemize}\itemsep=2pt
+\item MCDSVDD: AUROC 0,83 (nuestro) contra 0,81 (repositorio)
+\item GMM como clustering: ARI 0,31 contra 0,11
+\item Filtrar estrellas sube el AUROC de 0,80 a 0,83, pero porque deja las fáciles: no es un mejor modelo
+\end{itemize}
+}
+\end{column}
+\begin{column}{0.48\textwidth}
+\centering
+\includegraphics[width=\textwidth]{figures/preprocesamiento_por_clase.png}\\[0.1em]
+{\scriptsize AUROC de MCDSVDD por clase escondida, mismas estrellas. El repositorio mejora CEP y RRL pero empeora
+DSCT, EB y LPV}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ============================================================
+\begin{frame}
+\frametitle{Anexo: por qué MCDSVDD detecta mejor}
+\vspace{-0.6em}
+\begin{center}
+\includegraphics[width=0.86\textwidth]{figures/latentes.png}\\[-0.2em]
+{\scriptsize Latente de cada modelo en test, proyectado a 2D con UMAP y coloreado por la clase real}
+\end{center}
+\vspace{-0.4em}
+\begin{columns}[T]
+\begin{column}{0.49\textwidth}
+{\footnotesize
+\begin{itemize}
+\item \textbf{MCDSVDD conoce las clases}: junta cada clase alrededor de su centro. Una estrella que no es de
+  ninguna queda \textbf{lejos de todos los centros}
+\end{itemize}
+}
+\end{column}
+\begin{column}{0.49\textwidth}
+{\footnotesize
+\begin{itemize}
+\item \textbf{GMM y DAGMM no las conocen}: las clases de período corto se mezclan en una zona densa. Si se
+  esconde una, igual parece normal. Solo LPV queda aparte
+\end{itemize}
+}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ============================================================
+\begin{frame}
+\frametitle{Anexo: estrellas de test por clase real y grupo de cada modelo}
+\vspace{-0.4em}
+\begin{center}
+\includegraphics[width=0.9\textwidth]{figures/clusters_clases.png}
+\end{center}
+{\footnotesize
+\begin{itemize}\itemsep=2pt
+\item \textbf{GMM}: un grupo casi puro de RRL y otro mayoritario de LPV, pero mezcla CEP, DSCT y EB
+\item \textbf{DAGMM}: usa solo 2 de sus 5 componentes: LPV contra todo el resto
+\item \textbf{MCDSVDD}: entre 86 y 94\,\% de cada clase queda en su propio centro
+\end{itemize}
+}
+\end{frame}
+
+% ============================================================
+\begin{frame}
+\frametitle{Anexo: más ejemplos de candidatos y errores de datos}
+\vspace{-0.6em}
+\begin{center}
+\includegraphics[width=0.86\textwidth]{figures/candidatos_vs_errores.png}
+\end{center}
+\vspace{-0.6em}
+{\footnotesize Candidatos: curva bien muestreada con forma clara pero rara para su clase. Errores de datos: pocas
+observaciones o período en alias de 1 día.}
+\end{frame}
+
+% ============================================================
+\begin{frame}
+\frametitle{Anexo: anomalías de todas las clases en el latente}
+\vspace{-0.6em}
+\begin{center}
+\includegraphics[width=0.8\textwidth]{figures/ubicacion_anomalias.png}
+\end{center}
+\vspace{-0.6em}
+{\footnotesize
+\begin{itemize}\itemsep=1pt
+\item \textbf{MCDSVDD}: las anomalías quedan en el borde de cada grupo y en los puentes entre grupos
+\item \textbf{GMM}: casi todas en el grupo de LPV y en islas pequeñas, es decir, las de período largo más extremas
+\end{itemize}
+}
+\end{frame}
+
+% ============================================================
+\begin{frame}
+\frametitle{Anexo: validación cruzada y estabilidad de las anomalías}
+\vspace{-0.5em}
+\begin{columns}[T]
+\begin{column}{0.50\textwidth}
+{\footnotesize
+\begin{itemize}\itemsep=3pt
+\item \textbf{Por qué validación cruzada}: MCDSVDD acerca a su centro las estrellas con que se entrenó, así que
+  puntuarlas con ese mismo modelo las haría ver normales
+\item Las 8.419 estrellas se dividen en 5 partes. Para cada parte se entrena con las otras 4 (15\,\% de ellas
+  valida y fija el umbral) y se puntúa la que quedó fuera
+\item El paper, en cambio, aplica el modelo a curvas sin etiqueta. Aquí todas tienen etiqueta
+\item MCDSVDD se repite con \textbf{5 semillas}: solo 28 de las 138 anomalías superan el umbral en 4 o 5 de ellas
+\item Coincidencia entre detectores (Jaccard): MCDSVDD--GMM 0,02, MCDSVDD--DAGMM 0,04, GMM--DAGMM 0,25
+\end{itemize}
+}
+\end{column}
+\begin{column}{0.48\textwidth}
+\centering
+\includegraphics[width=0.95\textwidth]{figures/estabilidad.png}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ============================================================
+\begin{frame}
+\frametitle{Anexo: estrategias que probamos y no adoptamos}
+\vspace{-0.4em}
+{\footnotesize
+\begin{itemize}\itemsep=4pt
+\item \textbf{GMM con las 140 features}: agrupa mejor (ARI 0,33) pero detecta casi como el azar (AUROC 0,59).
+  Con las 30 de Sánchez-Sáez sube a 0,67
+\item \textbf{MCDSVDD con las 30 features}: baja de 0,81 a 0,77. Por eso cada modelo usa su propio conjunto
+\item \textbf{Preprocesamiento del repositorio del paper}: no mejora a ningún modelo a igualdad de estrellas
+\item \textbf{Filtrar estrellas con pocas observaciones}: sube el AUROC solo porque evalúa sobre estrellas más
+  fáciles. Preferimos no filtrar y marcar esas anomalías como \emph{error de datos}
+\item \textbf{VaDE} (autoencoder variacional con mezcla, AUROC 0,66) y \textbf{un GMM por clase}: no superaron a
+  MCDSVDD
+\item \textbf{Un solo ranking combinando los tres detectores}: casi no coinciden, así que se dejó MCDSVDD como
+  detector principal y el GMM como lista aparte
+\end{itemize}
+}
+\end{frame}

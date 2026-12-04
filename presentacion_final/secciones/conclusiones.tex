@@ -1,0 +1,69 @@
+% ============================================================
+% Sección: Conclusiones y trabajo futuro
+% ============================================================
+\section{Conclusiones}
+
+% ============================================================
+\begin{frame}
+\frametitle{Conclusiones y trabajo futuro}
+\vspace{-0.4em}
+\begin{columns}[T]
+\begin{column}{0.50\textwidth}
+{\small \textbf{Conclusiones}}
+\vspace{0.2em}
+{\small
+\begin{enumerate}\itemsep=3pt
+\item \textbf{Conocer las clases ayuda a detectar lo raro}: MCDSVDD alcanza un AUROC de 0,81, contra 0,67 del GMM
+  y 0,62 de DAGMM
+\item \textbf{Sin etiquetas} los modelos solo separan período largo de período corto: no recuperan las 5 clases
+\item \textbf{El preprocesamiento importa}: sin él no aparece estructura, y ajustarlo a nuestros datos mejora la
+  detección y los grupos
+\item \textbf{La mayoría de las anomalías son errores de datos} (60\,\%). Separarlas automáticamente deja
+  32 candidatos para revisar
+\item GMM y MCDSVDD casi no coinciden en sus anomalías: \textbf{miran cosas distintas}
+\end{enumerate}
+}
+\end{column}
+\begin{column}{0.48\textwidth}
+{\small \textbf{Trabajo futuro}}
+\vspace{0.2em}
+{\small
+\begin{itemize}\itemsep=3pt
+\item \textbf{GMM por clase} sobre el latente de MCDSVDD: varias gaussianas por clase en vez de un centro
+\item \textbf{Modelos supervisados}: un clasificador cuya baja confianza marque las estrellas raras
+\item \textbf{Probar con anomalías conocidas}: clases no vistas o errores simulados
+\item \textbf{Usar la curva de luz directamente} (por ejemplo, con redes recurrentes), sin features que fallan
+  con pocas observaciones
+\item Período calculado con las \textbf{dos bandas}, para descartar alias
+\item Revisión de los candidatos por expertos
+\end{itemize}
+}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ============================================================
+\begin{frame}
+\frametitle{Referencias}
+\vspace{-0.5em}
+{\footnotesize
+\begin{itemize}\itemsep=3pt
+\item F.\ Förster et al.\ (2021). The Automatic Learning for the Rapid Classification of Events (ALeRCE) Alert
+  Broker. \textit{The Astronomical Journal}, 161(5), 242.
+\item L.\ McInnes, J.\ Healy y J.\ Melville (2018). UMAP: Uniform Manifold Approximation and Projection for
+  Dimension Reduction. \textit{arXiv:1802.03426}.
+\item M.\ Pérez-Carrasco et al.\ (2023). Alert Classification for the ALeRCE Broker System: The Anomaly Detector.
+  \textit{The Astronomical Journal}, 166(4), 151.
+\item L.\ Ruff et al.\ (2018). Deep One-Class Classification. \textit{Proceedings of the 35th International
+  Conference on Machine Learning (ICML)}, PMLR 80, 4393--4402.
+\item P.\ Sánchez-Sáez et al.\ (2021). Alert Classification for the ALeRCE Broker System: The Light Curve
+  Classifier. \textit{The Astronomical Journal}, 161(3), 141.
+\item B.\ T.-H.\ Tsang y W.\ C.\ Schultz (2019). Deep Neural Network Classifier for Variable Stars with Novelty
+  Detection Capability. \textit{The Astrophysical Journal Letters}, 877(2), L14.
+\item B.\ Zong et al.\ (2018). Deep Autoencoding Gaussian Mixture Model for Unsupervised Anomaly Detection.
+  \textit{International Conference on Learning Representations (ICLR)}.
+\item Repositorio AnomalyALeRCE (código de Pérez-Carrasco et al.\ 2023):
+  \texttt{github.com/mperezcarrasco/AnomalyALeRCE}
+\end{itemize}
+}
+\end{frame}

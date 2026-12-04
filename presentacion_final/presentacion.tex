@@ -1,0 +1,92 @@
+\documentclass[10pt,aspectratio=169]{beamer}
+
+\usepackage{graphicx,amsmath,amssymb,tikz,booktabs,array}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usetikzlibrary{positioning,fit,arrows.meta,backgrounds,shapes.geometric,calc}
+
+\usefonttheme[onlymath]{serif}
+
+\input defs.tex
+
+%% formatting (mismo estilo que la presentación preliminar)
+
+\mode<presentation>
+{
+\usetheme{default}
+}
+\setbeamertemplate{navigation symbols}{}
+\usecolortheme[rgb={0.13,0.28,0.59}]{structure}
+\setbeamertemplate{itemize subitem}{--}
+\setbeamertemplate{frametitle} {
+	\begin{flushleft}
+	  {\large\bf \insertframetitle}
+	\end{flushleft}
+}
+
+\newcommand\footlineon{
+  \setbeamertemplate{footline} {
+    \begin{beamercolorbox}[ht=2.5ex,dp=1.125ex,leftskip=.8cm,rightskip=.6cm]{structure}
+      \footnotesize \insertshorttitle
+      \hfill
+      {\insertframenumber}
+    \end{beamercolorbox}
+    \vskip 0.45cm
+  }
+}
+\footlineon
+
+% colores de las categorías de anomalía (iguales a las figuras)
+\definecolor{candidato}{HTML}{F2B705}
+\definecolor{otraclase}{HTML}{8C5BB5}
+\definecolor{errordatos}{HTML}{555555}
+\definecolor{malo}{HTML}{C0392B}
+
+% estilos TikZ comunes
+\tikzset{
+  caja/.style={draw=black, thick, rounded corners=1pt, align=center, font=\scriptsize, inner sep=3pt,
+               execute at begin node={\hyphenpenalty=10000}},
+  cajaazul/.style={caja, draw=structure, text=structure},
+  fl/.style={->, >=stealth, thick},
+  fase/.style={draw=#1, thick, rounded corners=3pt, fill=#1!6, minimum width=3.15cm, minimum height=4.6cm},
+  titulofase/.style={font=\small\bfseries, text=#1},
+}
+
+%% begin presentation
+
+\title[Clustering y anomalías en estrellas periódicas de ALeRCE]{Clustering y detección de anomalías en curvas de luz
+de estrellas periódicas}
+
+\author[Grupo 5B]{Gabriel Fonseca \qquad Tomás Olave}
+
+\date{}
+
+% texto extra bajo el título de la portada (vacío en la primera, "Anexo" en la segunda)
+\newcommand{\extraportada}{}
+
+\begin{document}
+
+\input{secciones/portada}
+
+% ---------- 1. Proceso del proyecto y datos ----------
+\input{secciones/problema}
+
+% ---------- 2. Preprocesamiento y modelos (con los grupos que forma cada uno) ----------
+\input{secciones/datos_modelos}
+
+% ---------- 3. Método de evaluación y de detección, y resultados del protocolo ----------
+\input{secciones/evaluacion}
+
+% ---------- 4. Detección de anomalías (foco principal) ----------
+\input{secciones/anomalias}
+
+% ---------- 5. Conclusiones y trabajo futuro ----------
+\input{secciones/conclusiones}
+
+% ---------- Anexo: se repite la portada, idéntica, para separar ----------
+\appendix
+\input{secciones/portada}
+\input{secciones/anexo}
+
+\end{document}

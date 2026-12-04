@@ -1,0 +1,66 @@
+% ============================================================
+% Sección: proceso del proyecto y datos (con la motivación)
+% Figuras: figures/clases_curvas.png
+% ============================================================
+\section{Proyecto y datos}
+
+% ============================================================
+\begin{frame}
+\frametitle{Qué hicimos: el proceso completo del proyecto}
+\vspace{0.2em}
+\begin{center}
+\begin{tikzpicture}[paso/.style={caja, text width=2.6cm, minimum height=1.05cm, fill=white}]
+  % fases
+  \foreach \i/\x/\nombre/\col in {1/0/Datos/structure, 2/3.6/Modelos/structure, 3/7.2/Evaluación/structure,
+                                  4/10.8/Anomalías/malo}{
+    \node[fase=\col] (f\i) at (\x,0) {};
+    \node[titulofase=\col, anchor=north] at ($(f\i.north)+(0,-0.12)$) {\i.\ \nombre};
+  }
+  % pasos
+  \node[paso] (a1) at (0,0.75)   {curvas de luz de ALeRCE--ZTF\\ \textbf{8.419 estrellas, 5 clases}};
+  \node[paso] (a2) at (0,-1.05)  {178 features\\ $\downarrow$ preprocesamiento\\ \textbf{140} y \textbf{30} features};
+  \node[paso] (b1) at (3.6,0.75) {\textbf{autoencoder}\\ comprime a un latente de 10 dimensiones};
+  \node[paso] (b2) at (3.6,-1.05){\textbf{GMM} y \textbf{DAGMM} (sin clases)\\ \textbf{MCDSVDD} (con clases)};
+  \node[paso] (c1) at (7.2,0.75) {\textbf{protocolo del paper}:\\ esconder una clase y\\ ver si se detecta};
+  \node[paso] (c2) at (7.2,-1.05){AUROC de cada detector y grupos de cada modelo};
+  \node[paso, draw=malo] (d1) at (10.8,0.75) {puntaje de \textbf{todas} las estrellas con validación cruzada};
+  \node[paso, draw=malo] (d2) at (10.8,-1.05){clasificar cada anomalía y \textbf{revisar sus curvas de luz}};
+  \foreach \a/\b in {a1/a2, b1/b2, c1/c2, d1/d2}{\draw[fl] (\a) -- (\b);}
+  \draw[fl] (f1.east) -- (f2.west);
+  \draw[fl] (f2.east) -- (f3.west);
+  \draw[fl] (f3.east) -- (f4.west);
+\end{tikzpicture}
+\end{center}
+\end{frame}
+
+% ============================================================
+\begin{frame}
+\frametitle{Datos: 8.419 estrellas periódicas de ALeRCE en 5 clases}
+\vspace{-0.5em}
+\begin{center}
+\includegraphics[width=0.92\textwidth]{figures/clases_curvas.png}\\[-0.2em]
+{\scriptsize Una estrella típica de cada clase, plegada con su período
+\quad$\cdot$\quad
+\textcolor{green!55!black}{$\blacksquare$} banda g \quad \textcolor{red!80!black}{$\blacksquare$} banda r}
+\end{center}
+\vspace{-0.5em}
+\begin{columns}[T]
+\begin{column}{0.49\textwidth}
+{\footnotesize \textbf{Por qué buscar estrellas raras}
+\begin{itemize}\itemsep=1pt
+\item ALeRCE clasifica las alertas del survey ZTF: hay más estrellas de las que se pueden revisar a mano
+\item Las que no calzan con ninguna clase son las más interesantes: se necesita un detector automático
+\end{itemize}
+}
+\end{column}
+\begin{column}{0.49\textwidth}
+{\footnotesize \textbf{Qué tiene cada estrella}
+\begin{itemize}\itemsep=1pt
+\item \textbf{Curva de luz} en g y r: la mitad tiene más de 250 observaciones
+\item \textbf{178 features}: período, amplitud, color, forma\ldots
+\item Clases \textbf{desbalanceadas} y \textbf{datos faltantes} en 166 features
+\end{itemize}
+}
+\end{column}
+\end{columns}
+\end{frame}

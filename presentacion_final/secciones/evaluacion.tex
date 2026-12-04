@@ -1,0 +1,56 @@
+% ============================================================
+% Sección: método (evaluación con el protocolo del paper y detección de anomalías) y resultados
+% Figuras: figures/auroc_resultados.png
+% ============================================================
+\section{Método y resultados}
+
+% ============================================================
+\begin{frame}
+\frametitle{Método: evaluar los detectores y buscar anomalías}
+\vspace{0.8em}
+\begin{center}
+\begin{tikzpicture}[
+  p/.style={caja, text width=2.3cm, minimum height=0.85cm, fill=white, font=\scriptsize},
+  etiqueta/.style={font=\footnotesize\bfseries, text=structure, anchor=west},
+  cat/.style={caja, very thick, text width=3.3cm, minimum height=0.85cm, font=\scriptsize, fill=white},
+  ]
+  % ---- A. evaluación
+  \node[etiqueta] at (-1.25,0.75) {A.\ Evaluar cada detector (protocolo del paper)};
+  \node[p] (a1) at (0,0) {de las 5 clases \textbf{se esconde una}};
+  \node[p] (a2) at (2.8,0) {se entrena con las \textbf{otras 4}};
+  \node[p] (a3) at (5.6,0) {test: conocidas + \textbf{10\,\%} de la escondida};
+  \node[p] (a4) at (8.4,0) {cada modelo da un \textbf{puntaje} de rareza};
+  \node[p, draw=structure, text=structure] (a5) at (11.2,0) {\textbf{AUROC} de cada detector};
+  \foreach \u/\v in {a1/a2, a2/a3, a3/a4, a4/a5}{\draw[fl] (\u) -- (\v);}
+  % ---- B. detección
+  \node[etiqueta] at (-1.25,-0.95) {B.\ Buscar anomalías en las 8.419 estrellas (MCDSVDD)};
+  \node[p] (b1) at (0,-1.7) {\textbf{puntaje}: distancia al centro más cercano};
+  \node[p] (b2) at (2.8,-1.7) {\textbf{umbral} de cada centro: percentil 99 en validación};
+  \node[p] (b3) at (5.6,-1.7) {\textbf{anomalía} si distancia / umbral $> 1$};
+  \node[p] (b4) at (8.4,-1.7) {\textbf{validación cruzada}: la puntúa un modelo que no la vio};
+  \node[p, draw=structure, text=structure] (b5) at (11.2,-1.7) {138 anomalías (1,6\,\%)};
+  \foreach \u/\v in {b1/b2, b2/b3, b3/b4, b4/b5}{\draw[fl] (\u) -- (\v);}
+  % ---- C. clasificación
+  \node[etiqueta] at (-1.25,-2.65) {C.\ Clasificar cada anomalía, en este orden};
+  \node[cat, draw=errordatos] (c1) at (0.55,-3.45)
+    {\textbf{\color{errordatos}error de datos}: menos de 6 obs.\ en g o en r, o período en alias de 1 día};
+  \node[cat, draw=otraclase] (c2) at (5.6,-3.45)
+    {\textbf{\color{otraclase}otra clase}: su centro más cercano es de otra clase};
+  \node[cat, draw=candidato!80!black, fill=candidato!20] (c3) at (10.65,-3.45)
+    {\textbf{candidato}: todas las demás};
+  \draw[fl] (c1) -- node[above, font=\tiny] {si no} (c2);
+  \draw[fl] (c2) -- node[above, font=\tiny] {si no} (c3);
+\end{tikzpicture}
+\end{center}
+\end{frame}
+
+% ============================================================
+\begin{frame}
+\frametitle{Resultados del protocolo del paper}
+\vspace{-0.7em}
+\begin{center}
+\includegraphics[width=0.96\textwidth]{figures/auroc_resultados.png}
+\end{center}
+\vspace{-0.8em}
+{\scriptsize Media de 5 particiones.}
+\end{frame}

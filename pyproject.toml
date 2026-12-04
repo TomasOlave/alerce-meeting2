@@ -3,9 +3,9 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "ic-project-template"
-version = "0.1.0"
-description = "Plantilla para curso universitario de Inteligencia Computacional"
+name = "detector-anomalias-alerce"
+version = "1.0.0"
+description = "Detección de anomalías en estrellas periódicas de ALeRCE con GMM, DAGMM y MCDSVDD (EL4106)"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [

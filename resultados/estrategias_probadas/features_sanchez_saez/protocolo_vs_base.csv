@@ -1,0 +1,9 @@
+variante,detector,dif_media,folds_mejor,wilcoxon_p
+top30_periodico,mcdsvdd,-0.0367,11/25,0.0318
+top30_periodico,ae,0.0082,14/25,0.5782
+top30_periodico,gmm,0.0791,24/25,0.0
+top30_periodico,dagmm,0.0255,15/25,0.1336
+top30_propio,mcdsvdd,-0.0282,14/25,0.7712
+top30_propio,ae,0.0189,15/25,0.4418
+top30_propio,gmm,0.0428,16/25,0.0516
+top30_propio,dagmm,0.0337,18/25,0.1485
