@@ -8,11 +8,11 @@
 \frametitle{Conclusiones y trabajo futuro}
 \vspace{-0.4em}
 \begin{columns}[T]
-\begin{column}{0.55\textwidth}
+\begin{column}{0.50\textwidth}
 {\small \textbf{Conclusiones}}
 \vspace{0.2em}
 {\small
-\begin{enumerate}\itemsep=5pt
+\begin{enumerate}\itemsep=3pt
 \item \textbf{Conocer las clases ayuda a detectar lo raro}: MCDSVDD alcanza un AUROC de 0,81, contra 0,67 del GMM
   y 0,62 de DAGMM
 \item \textbf{Sin etiquetas} los modelos solo separan período largo de período corto: no recuperan las 5 clases
@@ -24,16 +24,17 @@
 \end{enumerate}
 }
 \end{column}
-\begin{column}{0.42\textwidth}
+\begin{column}{0.48\textwidth}
 {\small \textbf{Trabajo futuro}}
 \vspace{0.2em}
 {\small
-\begin{itemize}\itemsep=4pt
-\item \textbf{GMM por clase} sobre el latente de MCDSVDD: en una prueba igualó a MCDSVDD; falta integrarlo
-\item \textbf{Modelos supervisados}: un clasificador cuya baja confianza marque estrellas que no calzan con
-  ninguna clase
+\begin{itemize}\itemsep=3pt
+\item \textbf{GMM por clase} sobre el latente de MCDSVDD: varias gaussianas por clase en vez de un centro
+\item \textbf{Modelos supervisados}: un clasificador cuya baja confianza marque las estrellas raras
 \item \textbf{Probar con anomalías conocidas}: clases no vistas o errores simulados
-\item Recalcular el período con las \textbf{dos bandas} para descartar alias
+\item \textbf{Usar la curva de luz directamente} (por ejemplo, con redes recurrentes), sin features que fallan
+  con pocas observaciones
+\item Período calculado con las \textbf{dos bandas}, para descartar alias
 \item Revisión de los candidatos por expertos
 \end{itemize}
 }
