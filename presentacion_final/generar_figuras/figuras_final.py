@@ -322,8 +322,6 @@ for ax, fila in zip(axes.ravel(), filas):
         v = resumen[col].mean() if fila == "Promedio" else resumen.loc[fila, col]
         ax.barh(y, v - 0.3, left=0.3, height=0.68, color=COL_MODELO[nombre])
         ax.text(v + 0.01, y, coma(v), va="center", fontsize=6.6, color=COL_MODELO[nombre], fontweight="bold")
-    p = resumen["paper_mcdsvdd"].mean() if fila == "Promedio" else resumen.loc[fila, "paper_mcdsvdd"]
-    ax.plot([p, p], [yy[0] - 0.42, yy[0] + 0.42], color="black", lw=1.6, zorder=4)
     ax.axvline(0.5, color="black", ls=":", lw=0.8)
     ax.set_title("Promedio de las 5" if fila == "Promedio" else f"Se esconde {fila}", fontsize=8.5,
                  fontweight="bold" if fila == "Promedio" else "normal")
@@ -334,9 +332,8 @@ for ax, fila in zip(axes.ravel(), filas):
 for ax in axes[1]:
     ax.set_xlabel("AUROC", fontsize=7.5)
 manijas = [plt.Rectangle((0, 0), 1, 1, color=COL_MODELO[n], label=n) for n in nombres_mod]
-manijas += [plt.Line2D([], [], color="black", lw=1.6, label="MCDSVDD del paper"),
-            plt.Line2D([], [], color="black", ls=":", lw=0.8, label="azar (0,5)")]
-fig.legend(handles=manijas, loc="upper center", ncol=6, frameon=False, fontsize=7, bbox_to_anchor=(0.5, 1.06),
+manijas += [plt.Line2D([], [], color="black", ls=":", lw=0.8, label="azar (0,5)")]
+fig.legend(handles=manijas, loc="upper center", ncol=5, frameon=False, fontsize=7, bbox_to_anchor=(0.5, 1.06),
            handlelength=1.3, columnspacing=1.0)
 fig.tight_layout(h_pad=1.0, w_pad=1.2)
 guardar(fig, "auroc_resultados.png")

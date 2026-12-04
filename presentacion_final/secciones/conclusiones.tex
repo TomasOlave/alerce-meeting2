@@ -16,7 +16,8 @@
 \item \textbf{Conocer las clases ayuda a detectar lo raro}: MCDSVDD alcanza un AUROC de 0,81, contra 0,67 del GMM
   y 0,62 de DAGMM
 \item \textbf{Sin etiquetas} los modelos solo separan período largo de período corto: no recuperan las 5 clases
-\item \textbf{El preprocesamiento importa}: el nuestro supera al del repositorio del paper con estrellas periódicas
+\item \textbf{El preprocesamiento importa}: sin él no aparece estructura, y ajustarlo a nuestros datos mejora la
+  detección y los grupos
 \item \textbf{La mayoría de las anomalías son errores de datos} (60\,\%). Separarlas automáticamente deja
   32 candidatos para revisar
 \item GMM y MCDSVDD casi no coinciden en sus anomalías: \textbf{miran cosas distintas}
@@ -27,12 +28,13 @@
 {\small \textbf{Trabajo futuro}}
 \vspace{0.2em}
 {\small
-\begin{itemize}\itemsep=5pt
-\item \textbf{Revisar a mano} los candidatos: anomalía real, clase equivocada, nada especial o error en los datos
-  (categorías del paper)
-\item Recalcular el período con las \textbf{dos bandas} juntas para descartar mejor los alias
-\item Aplicar el detector a las \textbf{estrellas sin etiqueta} de ALeRCE, como hace el paper
-\item Acercarse al 0,91 del paper: más datos y ajuste de hiperparámetros de MCDSVDD
+\begin{itemize}\itemsep=4pt
+\item \textbf{GMM por clase} sobre el latente de MCDSVDD: en una prueba igualó a MCDSVDD; falta integrarlo
+\item \textbf{Modelos supervisados}: un clasificador cuya baja confianza marque estrellas que no calzan con
+  ninguna clase
+\item \textbf{Probar con anomalías conocidas}: clases no vistas o errores simulados
+\item Recalcular el período con las \textbf{dos bandas} para descartar alias
+\item Revisión de los candidatos por expertos
 \end{itemize}
 }
 \end{column}
